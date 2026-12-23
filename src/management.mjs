@@ -4,6 +4,7 @@ import { createPairing } from './pairing.mjs';
 import { createAutoCapture } from './auto-capture.mjs';
 import { restoreContext } from './restore.mjs';
 import { restoreCommand } from './restore-command.mjs';
+import { savedPolicy, savePolicy } from './project-policy.mjs';
 
 function fail(code) {
   throw Object.assign(new Error(code), { code });
@@ -16,6 +17,13 @@ export function createManagement(store, options) {
   const capture = createAutoCapture(store,options);
   const pairing = createPairing(store,options?.pairing);
   const plans = new Map();
+
+  function projectStatus() {
+    const policy = savedPolicy(store);
+    const status = capture.status(policy);
+    const projectPolicy = policy ?? { mode:'auto', ...(status.rules.some(rule => rule.legacy) && { legacy:true }) };
+    return { projectPolicy, capture:status };
+  }
 
   function preview(selector) {
     const { fingerprint, sessions, messages } = store.previewDeletion(selector);
@@ -45,6 +53,9 @@ export function createManagement(store, options) {
       }
       case '/api/capture/enable': return capture.enable(body);
       case '/api/capture/disable': return capture.disable(body);
+      case '/api/projects/policy':
+        savePolicy(store, body);
+        return projectStatus();
       case '/api/setup/preview': return setup.preview(body);
       case '/api/setup/import': return setup.importFile(body);
       case '/api/privacy/preview': return preview(body);
@@ -60,7 +71,7 @@ export function createManagement(store, options) {
   }
   return {
     discover: setup.discover, post,
-    status: () => ({ pair:pairing.status(false), capture:capture.status(), latestReceived:store.latestReceived() }),
+    status: () => ({ pair:pairing.status(false), ...projectStatus(), latestReceived:store.latestReceived() }),
     pair: () => pairing.status(),
     close() { pairing.close(); capture.close(); plans.clear(); },
   };

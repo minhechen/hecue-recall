@@ -12,6 +12,21 @@ function id(value) {
   return typeof value === 'string' && value.trim() ? value.trim() : undefined;
 }
 
+// Keep workspace metadata in a separate, short-lived map. Nothing from a
+// prompt, tool call or model response is used as a path or repository URL.
+export function noteWorkspace(hints, session, data) {
+  if (!hints || !data) return;
+  const prior = hints.get(session);
+  if (prior?.cwd && prior.remote) return;
+  const roots = data.workspace_roots ?? data.runtime_workspace_roots ?? data.workspaceRoots;
+  const field = value => typeof value === 'string' && value.length <= 4096 ? id(value) : undefined;
+  const cwd = prior?.cwd ?? field(data.cwd) ?? field(data.workspaceRoot) ?? field(data.workspace_root)
+    ?? (Array.isArray(roots) && roots.length === 1 ? field(roots[0]) : undefined);
+  const remote = prior?.remote ?? field(data.git?.repository_url) ?? field(data.git?.repositoryUrl)
+    ?? field(data.git?.remote_url) ?? field(data.repository_url);
+  if (cwd || remote) hints.set(session, { cwd, remote });
+}
+
 function message(session, role, text, timestamp, nativeId) {
   if (!id(session) || typeof text !== 'string' || !text.trim()) return [];
   const row = { session: id(session), role, text };
@@ -64,13 +79,16 @@ function userText(text) {
   }
 }
 
-function codex(lines, fallback, watch) {
+// A watched file can cross the opt-in boundary during a record or between
+// two representations of the same turn. Keep the first copy's position.
+export function parseCodexLines(lines, fallback, watch = false, hints) {
   let session = fallback;
   let subagent = false;
+  let skipped = false, parentId, existing = 0;
   const out = [];
   const primary = new Set();
   let pending;
-  for (const [line, row] of lines) {
+  for (const [line, row, beforeOptIn] of lines) {
     const p = row.payload;
     if (row.type === 'session_meta') {
       pending = undefined;
@@ -80,9 +98,15 @@ function codex(lines, fallback, watch) {
       const source = p?.source;
       subagent = source === 'subagent' || source === 'sub_agent' ||
         Boolean(source && (Object.hasOwn(source, 'subagent') || Object.hasOwn(source, 'sub_agent')));
+      if (subagent) {
+        skipped = true;
+        const child = source?.subagent ?? source?.sub_agent;
+        parentId = id(p.parent_thread_id) ?? id(child?.thread_spawn?.parent_thread_id);
+      } else noteWorkspace(hints, session, p);
       continue;
     }
     if (subagent || !p) continue;
+    if (row.type === 'turn_context') noteWorkspace(hints, session, p);
     if (row.type === 'turn_context' || (row.type === 'event_msg' &&
         ['task_started', 'task_complete', 'turn_aborted'].includes(p.type))) pending = undefined;
     let role, text, layer;
@@ -134,13 +158,15 @@ function codex(lines, fallback, watch) {
       }
       pending = entry;
     }
+    if (beforeOptIn) existing++;
     out.push(entry);
   }
-  return out.filter(({ layer, stream }) => layer !== 'response' || !primary.has(stream))
+  const rows = out.filter(({ layer, stream }) => layer !== 'response' || !primary.has(stream))
     .map(entry => entry.result);
+  return { rows, existing, skipped, parentId };
 }
 
-function chatRows(source, lines, fallback) {
+function chatRows(source, lines, fallback, hints) {
   const out = [];
   for (const [line, row] of lines) {
     if (row.isMeta || row.isSidechain || row.isCompactSummary || row.toolUseResult || row.isApiErrorMessage) continue;
@@ -150,6 +176,7 @@ function chatRows(source, lines, fallback) {
     if (row.message?.type && row.message.type !== 'message') continue;
     if (row.message?.role && row.message.role !== role) continue;
     const session = id(row.sessionId) ?? id(row.conversation_id) ?? id(row.session_id) ?? fallback;
+    noteWorkspace(hints, session, row);
     let text = blocks(row.message?.content ?? row.content);
     if (role === 'user') {
       if (source === 'cursor' && text.includes('<user_query>')) {
@@ -198,22 +225,25 @@ function cursorMarkdown(text, session) {
   return rows;
 }
 
+export function jsonRecord(line) {
+  try {
+    const row = JSON.parse(line);
+    if (row && typeof row === 'object' && !Array.isArray(row)) return row;
+  } catch {
+    // A writer may still be appending to the last line.
+  }
+}
+
 function* jsonLines(text) {
   let n = 0;
   for (const line of text.split('\n')) {
     n++;
-    let row;
-    try {
-      row = JSON.parse(line);
-    } catch {
-      // A writer may still be appending to the last line.
-      continue;
-    }
-    if (row && typeof row === 'object' && !Array.isArray(row)) yield [n, row];
+    const row = jsonRecord(line);
+    if (row) yield [n, row];
   }
 }
 
-export function parseTranscript(source, text, fallbackSession, { watch = false } = {}) {
+export function parseTranscript(source, text, fallbackSession, { watch = false, hints } = {}) {
   checkSource(source);
   if (typeof text !== 'string') throw new TypeError('Expected a UTF-8 transcript string');
   text = text.replace(/^\uFEFF/, '');
@@ -222,5 +252,5 @@ export function parseTranscript(source, text, fallbackSession, { watch = false }
     return cursorMarkdown(text, fallback);
   }
   const lines = jsonLines(text);
-  return source === 'codex' ? codex(lines, fallback, watch) : chatRows(source, lines, fallback);
+  return source === 'codex' ? parseCodexLines(lines, fallback, watch, hints).rows : chatRows(source, lines, fallback, hints);
 }

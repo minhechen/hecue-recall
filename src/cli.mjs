@@ -7,7 +7,8 @@ import { homedir } from 'node:os';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { once } from 'node:events';
 import manifest from '../package.json' with { type: 'json' };
-import { parseHook, parseTranscript } from './capture.mjs';
+import { noteWorkspace, parseHook, parseTranscript } from './capture.mjs';
+import { projectOptions, savedPolicy } from './project-policy.mjs';
 import { createRelay } from './sync.mjs';
 import { syncStore } from './sync-store.mjs';
 
@@ -20,9 +21,9 @@ const help = 'Hecue ' + version + '\n' + [
   '  hecue demo                              Explore synthetic chats at http://127.0.0.1:47821',
   '  hecue demo-sync                         Try encrypted sync and MCP on two simulated devices',
   '  hecue init --device "Studio Mac"        Name future messages on this device',
-  '  hecue import SOURCE FILE --project P    Import a file or directory [--dry-run | --watch]',
+  '  hecue import SOURCE FILE [--project P]  Import a file or directory [--dry-run | --watch]',
   '    [--namespace NAME]                    Separate same-named exports without session IDs',
-  '  hecue hook SOURCE --project P           Read one lifecycle hook from stdin',
+  '  hecue hook SOURCE [--project P]         Read one lifecycle hook from stdin',
   '  hecue serve [--port 47821]              Open a local, read-only dashboard',
   '  hecue search "offline" [--project P]    Find sessions [--source S] [--device D] [--json] [--demo]',
   '  hecue search QUERY --match thread       Match terms across messages in one conversation',
@@ -40,6 +41,7 @@ const help = 'Hecue ' + version + '\n' + [
   '  hecue relay --dir DIR [--port 47822]    Run a private relay on loopback',
   '',
   'SOURCE is codex, claude or cursor. Use --home DIR or HECUE_HOME for a separate store.',
+  'Import and hook follow local project grouping by default. Use --project to override it.',
   'Search uses --match message by default. Page results with --limit N and --offset N (zero-based).',
   'Try a sample search with hecue search "trip GPX" --match thread --demo',
   'A watch polls every 10 seconds. Change with --interval SECONDS. Ctrl+C stops it.',
@@ -158,7 +160,6 @@ async function main() {
   const { openStore, sources } = await import('./store.mjs');
   if (cmd === 'import' || cmd === 'hook') {
     if (!sources.includes(arg)) throw new Error('Expected source codex, claude or cursor');
-    o.project = required(o.project, '--project label');
     if (o.namespace !== undefined) o.namespace = required(o.namespace, '--namespace label');
   }
   const path = resolve(o.home || process.env.HECUE_HOME || join(homedir(), '.hecue'), 'history.sqlite');
@@ -243,12 +244,21 @@ async function main() {
       }
       case 'import': {
         if (!input || !existsSync(input)) throw new Error('Select an existing transcript file or directory');
+        let previewProject;
+        if (!project && o['dry-run'] && existsSync(path)) {
+          const { openRestoreReader } = await import('./store.mjs');
+          const reader = openRestoreReader(path);
+          try { previewProject = savedPolicy(reader)?.project; } finally { reader.close(); }
+        }
         const seen = new Map();
         const base = lstatSync(input).isDirectory() ? input : dirname(input);
         const report = o.watch ? (file, error) => {
           // Avoid printing a failed transcript or any parser diagnostics.
           console.error('Will retry', JSON.stringify(relative(base, file)), error.code || 'Check the file and the 4 MiB message limit.');
         } : null;
+        // A CLI watch reparses entire files. Keep its initial choice so a
+        // desktop preference change cannot re-import the whole backlog.
+        const fixed = project ?? previewProject ?? savedPolicy(store)?.project;
         await repeat(o, () => {
           let count = 0, scanned = 0;
           for (const [path, info] of files(input, arg, report)) {
@@ -257,8 +267,10 @@ async function main() {
             const name = relative(base, path).split(sep).join('/');
             const fallback = o.namespace ? JSON.stringify([o.namespace, name]) : name;
             try {
-              const rows = parseTranscript(arg, readFileSync(path, 'utf8'), fallback, { watch: Boolean(o.watch) });
-              count += store.add(rows, { source: arg, project });
+              const hints = fixed ? undefined : new Map();
+              const rows = parseTranscript(arg, readFileSync(path, 'utf8'), fallback, { watch: Boolean(o.watch), hints });
+              const options = projectOptions({ source:arg, path:resolve(path), rows, hints, project:fixed });
+              count += store.add(rows, options);
               seen.set(path, signature);
               scanned++;
             } catch (error) {
@@ -267,13 +279,17 @@ async function main() {
             }
           }
           if (!o.watch || scanned) console.log(o['dry-run'] ? 'Preview (no writes):' : 'Imported:', count, 'messages from', scanned, 'files.');
+          if (o['dry-run']) console.log('Projects:', JSON.stringify(store.status().projects));
         });
         return;
       }
       case 'hook': {
         const payload = JSON.parse(readFileSync(0, 'utf8'));
         const rows = parseHook(arg, payload);
-        store.add(rows, { source: arg, project });
+        const fixed = project ?? savedPolicy(store)?.project;
+        const hints = new Map();
+        if (!fixed && rows.length) noteWorkspace(hints, rows[0].session, payload);
+        store.add(rows, projectOptions({ source:arg, rows, hints, project:fixed }));
         console.log(arg === 'cursor' && payload.hook_event_name === 'beforeSubmitPrompt' ? '{"continue":true}' : '{}');
         return;
       }

@@ -91,6 +91,7 @@ export function createDashboard(store, { token, home, customHome = false, pairin
     } catch (error) {
       // Never send raw parser errors, filesystem paths or transcript fragments.
       if (error.code === 'STALE') return send(409, { error: 'stale' });
+      if (error.code === 'RECORD_LIMIT') return send(413, { error: 'recordLimit' });
       send(400, { error: post ? 'invalid' : 'Could not load results. Check your search.' });
     }
   });

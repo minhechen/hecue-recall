@@ -5,28 +5,23 @@ import {
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join, relative, sep } from 'node:path';
-import { parseTranscript } from './capture.mjs';
-import { eventFor, redact } from './store.mjs';
+import { jsonRecord, parseCodexLines, parseTranscript } from './capture.mjs';
+import { eventFor, importableMessages, redact } from './store.mjs';
+import { overrideFor, projectOptions, savedPolicy } from './project-policy.mjs';
 
 const roots = {
   codex: ['.codex', 'sessions'],
   claude: ['.claude', 'projects'],
   cursor: ['.cursor', 'projects'],
 };
-const maxFileSize = 16 * 1024 * 1024;
+const MiB = 1024 * 1024;
+const threadId = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i;
 const previewLifetime = 5 * 60 * 1000;
 const unsafe = /[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069\\/]/;
 const cursorUuid = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}\.(jsonl|md)$/i;
 
 function stale(message) {
   throw Object.assign(new Error(message), { code: 'STALE' });
-}
-
-export function projectLabel(project) {
-  if (typeof project !== 'string' || !project.trim() || project.length > 128 || /[\x00-\x1f]/.test(project)) {
-    throw new Error('Provide a valid project label.');
-  }
-  return project.trim();
 }
 
 function directory(path) {
@@ -49,7 +44,7 @@ function fallbackId(root, file) {
 function candidate(path, source, watch) {
   const info = lstatSync(path, { bigint: true });
   if (!info.isFile() || info.nlink !== 1n || (!watch && !info.size)) return;
-  if (info.size > maxFileSize) throw new RangeError('Transcript too large');
+  if (info.size > (source === 'codex' ? 256 : 16) * MiB) throw new RangeError('Transcript too large');
   return {
     path, source, key: identity(info), size: Number(info.size), time: Number(info.mtimeMs),
     created: Number(info.birthtimeMs), fileId: [info.dev, info.ino].join(':'),
@@ -65,7 +60,7 @@ export function refreshTranscript(file) {
 
 // Bound discovery work independently for each tool. Only inspect metadata
 // here. Even the first line of a transcript may contain private context.
-export function discoverTranscripts(home, source, { watch = false } = {}) {
+export function discoverTranscripts(home, source, { watch = false, all = false } = {}) {
   if (!Object.hasOwn(roots, source)) throw new Error('Unknown tool');
   const [tool, folder] = roots[source];
   const base = directory(home) ? realpathSync(home) : null;
@@ -102,81 +97,187 @@ export function discoverTranscripts(home, source, { watch = false } = {}) {
   }
   visit(root, 0, false);
   found.sort((a, b) => b.time - a.time);
-  const files = (watch ? found : found.slice(0, 12)).map(file => ({ ...file, fallback: fallbackId(root, file) }));
+  const files = (watch || all ? found : found.slice(0, 12)).map(file => ({ ...file, fallback: fallbackId(root, file) }));
   return { detected, files, error };
 }
 
 // Never open a caller-supplied path. Recheck ancestors, the open descriptor
 // and the discovery snapshot before each bounded read, including import.
-export function readTranscript(file) {
+function withSnapshot(file, read) {
   const same = stat => stat.isFile() && identity(stat) === file.key;
   let fd;
   try {
     if (relative(file.path, realpathSync(file.path))) throw new Error();
     fd = openSync(file.path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0));
     if (!same(fstatSync(fd, { bigint: true }))) throw new Error();
-    const bytes = Buffer.alloc(file.size);
-    for (let pos = 0; pos < file.size;) {
-      const n = readSync(fd, bytes, pos, file.size - pos, pos);
-      if (!n) throw new Error();
-      pos += n;
-    }
+    const result = read(fd);
     if (!same(fstatSync(fd, { bigint: true }))) throw new Error();
-    return { hash: createHash('sha256').update(bytes).digest('hex'), text: bytes.toString('utf8'), bytes };
-  } catch {
+    return result;
+  } catch (error) {
+    if (error.code === 'RECORD_LIMIT') throw error;
     stale('Transcript changed or unavailable. Refresh and preview again.');
   } finally {
     if (fd !== undefined) closeSync(fd);
   }
 }
 
+export function readTranscript(file) {
+  return withSnapshot(file, fd => {
+    const bytes = Buffer.alloc(file.size);
+    for (let pos = 0; pos < file.size;) {
+      const n = readSync(fd, bytes, pos, file.size - pos, pos);
+      if (!n) throw new Error();
+      pos += n;
+    }
+    return { hash: createHash('sha256').update(bytes).digest('hex'), text: bytes.toString('utf8'), bytes };
+  });
+}
+
+// A long Codex chat can include tens of MiB of tool output and images.
+// Split on raw LF bytes so UTF-8 and line-based IDs survive chunk boundaries.
+// Keep only the current record and the adapter's visible messages in memory.
+export function readCodexTranscript(file, { watch = false, previous, hints } = {}) {
+  return withSnapshot(file, fd => {
+    const digest = createHash('sha256');
+    const offset = previous?.size ?? 0;
+    let prefixHash, boundary = !offset;
+    function* records() {
+      let line = 0, start = 0, parts = [];
+      for (let pos = 0; pos < file.size;) {
+        const chunk = Buffer.allocUnsafe(Math.min(MiB, file.size - pos));
+        const n = readSync(fd, chunk, 0, chunk.length, pos);
+        if (!n) throw new Error();
+        const bytes = chunk.subarray(0, n);
+        if (previous?.hash && pos < offset && pos + n >= offset) {
+          prefixHash = digest.copy().update(bytes.subarray(0, offset - pos)).digest('hex');
+        }
+        digest.update(bytes);
+        for (let i = 0; i < n;) {
+          const lf = bytes.indexOf(10, i);
+          const end = lf < 0 ? n : lf;
+          if (pos + end - start > 32 * MiB) {
+            throw Object.assign(new RangeError('Codex record too large'), { code:'RECORD_LIMIT' });
+          }
+          const part = bytes.subarray(i, end);
+          if (lf < 0 && pos + n < file.size) {
+            parts.push(part);
+            break;
+          }
+          const record = parts.length ? Buffer.concat([...parts, part]) : part;
+          parts = [];
+          line++;
+          if (lf >= 0 && pos + lf + 1 >= offset) boundary = true;
+          if (record.length) {
+            const text = record.toString('utf8');
+            const row = jsonRecord(line === 1 ? text.replace(/^\uFEFF/, '') : text);
+            if (row) yield [line, row, start < offset];
+          }
+          i = end + 1;
+          start = pos + i;
+        }
+        pos += n;
+      }
+    }
+    const result = parseCodexLines(records(), file.fallback, watch, hints);
+    return { ...result, hash:digest.digest('hex'), prefixHash, boundary };
+  });
+}
+
+function reviewedTranscript(file, hints) {
+  if (file.source === 'codex') return readCodexTranscript(file, { hints });
+  const { hash, text } = readTranscript(file);
+  return { hash, rows:parseTranscript(file.source, text, file.fallback, { hints }) };
+}
+
 export function createSetup(store, { home = homedir() } = {}) {
   const files = new Map();
+
+  function describe(file, id) {
+    return { id, name: redact(basename(file.path)), modifiedAt: new Date(file.time).toISOString(), size: file.size };
+  }
+
+  function register(file) {
+    const id = randomUUID();
+    files.set(id, file);
+    return describe(file, id);
+  }
+
+  // A child may be one of many recent rollouts hiding the original chat.
+  // Match only a unique, independently discovered file. Never open a path
+  // from the transcript or preview another file without explicit selection.
+  function parentOf(child, parentId) {
+    if (!parentId || !threadId.test(parentId)) return null;
+    const suffix = '-' + parentId.toLowerCase() + '.jsonl';
+    const matches = discoverTranscripts(home, 'codex', { all:true }).files.filter(file => {
+      const name = basename(file.path);
+      return name.startsWith('rollout-') && name.toLowerCase().endsWith(suffix);
+    });
+    if (matches.length !== 1 || matches[0].path === child.path) return null;
+    const parent = matches[0];
+    for (const [id, file] of files) {
+      if (file.path === parent.path && file.fileId === parent.fileId) return describe(parent, id);
+    }
+    return register(parent);
+  }
 
   function discover() {
     files.clear();
     const sources = Object.keys(roots).map(source => {
       const { detected, files: recent } = discoverTranscripts(home, source);
-      return { source, detected, files: recent.map(file => {
-        const id = randomUUID();
-        files.set(id, file);
-        return { id, name: redact(basename(file.path)), modifiedAt: new Date(file.time).toISOString(), size: file.size };
-      }) };
+      return { source, detected, files: recent.map(register) };
     });
     return { sources };
   }
 
-  function preview({ id, project }) {
-    const file = files.get(id);
+  function preview(input) {
+    const file = files.get(input.id);
     if (!file) throw new Error('Select a detected transcript.');
     file.review = null;
-    project = projectLabel(project);
-    const { hash, text } = readTranscript(file);
-    const rows = parseTranscript(file.source, text, file.fallback);
+    const override = overrideFor(input);
+    const project = override ?? savedPolicy(store)?.project;
+    const hints = project ? undefined : new Map();
+    // The selected chat may have grown since discovery. A new preview may
+    // follow that same file, but import still requires the exact reviewed bytes.
+    let current;
+    try { current = refreshTranscript(file); } catch { /* Checked again by withSnapshot. */ }
+    if (current?.fileId === file.fileId && current.size > file.size) Object.assign(file, current);
+    const { hash, rows:parsed, skipped, parentId } = reviewedTranscript(file, hints);
+    if (!parsed.length && skipped) {
+      return { messages:0, sessions:0, sample:'', reason:'subagent', parent:parentOf(file, parentId) };
+    }
+    const device = store.setting('device');
+    const options = projectOptions({ home, source:file.source, path:file.path, rows:parsed, hints, project });
+    const rows = importableMessages(parsed, { ...options, device });
     const first = rows.find(row => row.role === 'user') ?? rows[0];
-    const sample = first ? eventFor(first, { source: file.source, project }).text
+    const sample = first ? eventFor(first, options).text
       .replace(/\s+/g, ' ').slice(0, 180).replace(/[\uD800-\uDBFF]$/, '') : '';
     const previewId = randomUUID();
-    file.review = { previewId, project, hash, expires: Date.now() + previewLifetime };
-    return { previewId, messages: rows.length, sessions: new Set(rows.map(r => r.session)).size, sample };
+    // Freeze the displayed labels. A Git config edit between Preview and
+    // Import cannot silently redirect messages into another project.
+    file.review = { previewId, override, project, options, hash, device, expires: Date.now() + previewLifetime };
+    return { previewId, messages: rows.length, sessions: new Set(rows.map(r => r.session)).size, sample,
+      project:options.project, basis:options.basis, ...(options.projects && { projects:options.projects }),
+      ...(parsed.length > rows.length && { oversized:parsed.length - rows.length }) };
   }
 
-  function importFile({ id, project, previewId }) {
+  function importFile(input) {
+    const { id, previewId } = input;
     const file = files.get(id);
     const review = file?.review;
     if (!review || review.previewId !== previewId) stale('Preview this transcript first.');
     file.review = null;
-    project = projectLabel(project);
-    if (review.project !== project || Date.now() >= review.expires) stale('Preview this project again.');
-    const { hash, text } = readTranscript(file);
-    if (hash !== review.hash) stale('Transcript changed. Preview again.');
-    const rows = parseTranscript(file.source, text, file.fallback);
+    const override = overrideFor(input);
+    if (review.override !== override || review.project !== (override ?? savedPolicy(store)?.project) ||
+        Date.now() >= review.expires) stale('Preview this project again.');
+    const { hash, rows:parsed } = reviewedTranscript(file);
+    if (hash !== review.hash || store.setting('device') !== review.device) stale('Transcript changed. Preview again.');
+    const { options } = review;
+    const rows = importableMessages(parsed, { ...options, device:review.device });
     if (!rows.length) return { imported: 0, sessionId: null };
-    const options = { source: file.source, project };
     const now = new Date().toISOString();
     const imported = store.add(rows, options);
     const latest = rows.reduce((a, b) => (a.at ?? now) > (b.at ?? now) ? a : b);
-    const { sessionId } = eventFor(latest, options);
+    const { sessionId, project } = eventFor(latest, options);
     return { imported, sessionId: store.sessions({ id: sessionId, project }).total ? sessionId : null };
   }
 

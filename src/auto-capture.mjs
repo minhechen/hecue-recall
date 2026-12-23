@@ -1,8 +1,9 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { homedir } from 'node:os';
 import { parseTranscript } from './capture.mjs';
-import { discoverTranscripts, projectLabel, readTranscript, refreshTranscript } from './setup.mjs';
-import { sources } from './store.mjs';
+import { discoverTranscripts, readCodexTranscript, readTranscript, refreshTranscript } from './setup.mjs';
+import { overrideFor, projectOptions, savedPolicy } from './project-policy.mjs';
+import { importableMessages, sources } from './store.mjs';
 
 const hash = data => createHash('sha256').update(data).digest('hex');
 const now = () => new Date().toISOString();
@@ -24,9 +25,19 @@ function baseline(file) {
   return { fileId: file.fileId, size: file.size, key: file.key };
 }
 
-function appended(file, previous) {
+function appended(file, previous, hints) {
+  if (file.source === 'codex') {
+    const { rows, hash, prefixHash, boundary, existing } = readCodexTranscript(file, { watch:true, previous, hints });
+    if (previous?.hash ? previous.hash !== prefixHash : !boundary) {
+      return { cursor:baseline(file), rows:[] };
+    }
+    return {
+      cursor: { ...baseline(file), hash, count:rows.length },
+      rows: rows.slice(previous?.count ?? existing),
+    };
+  }
   const { text, bytes, hash: digest } = readTranscript(file);
-  const parse = value => parseTranscript(file.source, value, file.fallback, { watch: true });
+  const parse = value => parseTranscript(file.source, value, file.fallback, { watch: true, hints });
   const offset = previous?.size ?? 0;
   if (previous?.hash && hash(bytes.subarray(0, offset)) !== previous.hash) {
     // A rewrite is ambiguous. Start watching at the new end of the file.
@@ -54,7 +65,12 @@ export function createAutoCapture(store, { home = homedir(), live = true } = {})
   const save = (key, value) => store.set(key, JSON.stringify(value));
   let closed = false;
 
-  function status() {
+  function destination(rule, policy) {
+    if (!policy && !rule.usePolicy && rule.project) return { project:rule.project, legacy:true };
+    return { project:policy?.project ?? null };
+  }
+
+  function status(policy = savedPolicy(store)) {
     const rules = [];
     for (const source of sources) {
       const key = setting(source);
@@ -63,20 +79,26 @@ export function createAutoCapture(store, { home = homedir(), live = true } = {})
       const stats = load(key + '.stats');
       const local = active.get(source);
       rules.push({
-        source, project: rule.project, enabledAt: rule.enabledAt,
+        source, ...destination(rule, policy), enabledAt: rule.enabledAt,
         lastScan: local?.id === rule.id && local.lastScan > stats?.lastScan ? local.lastScan : stats?.lastScan ?? null,
         lastCapture: stats?.lastCapture ?? null,
         captured: stats?.captured ?? 0, error: stats?.error ?? null,
+        ...(stats?.oversized && { oversized:stats.oversized }),
       });
     }
     return { rules };
   }
 
-  function enable({ source, project }) {
+  function enable(input) {
+    const { source } = input;
     const key = setting(tool(source));
-    project = projectLabel(project);
-    if (load(key)?.project === project) return status();
-    const rule = { id: randomUUID(), project, enabledAt: now() };
+    const override = overrideFor(input);
+    const current = load(key);
+    if (current && (!override || current.project === override)) return status();
+    // Older releases require a fixed label. Leave a valid fallback if the
+    // user opens their archive in an older desktop build.
+    const rule = { id: randomUUID(), project: override ?? savedPolicy(store)?.project ?? 'Personal',
+      usePolicy: !override, enabledAt: now() };
     const { files, error } = discover(home, source);
     const cursors = Object.fromEntries(files.map(file => [hash(file.path), baseline(file)]));
     // Publish the new preference last. A scanner can never restore a rule
@@ -101,6 +123,8 @@ export function createAutoCapture(store, { home = homedir(), live = true } = {})
     const key = setting(source);
     const rule = load(key);
     if (!rule) return active.delete(source);
+    const policy = savedPolicy(store);
+    const { project } = destination(rule, policy);
     let state = active.get(source);
     let files = [], error, changed = false;
     const stats = load(key + '.stats');
@@ -114,10 +138,17 @@ export function createAutoCapture(store, { home = homedir(), live = true } = {})
       // a matching baseline, defer to the instance changing the preference.
       if (stored?.id !== rule.id) return;
       const { cursors } = stored;
+      // Resume at a deferred file even when a very large, frequently updated
+      // chat keeps moving to the front of the discovery list.
+      const deferred = state?.id === rule.id ? state.deferred : null;
       state = {
         id: rule.id, cursors, hot: files.slice(0, 12),
         next: Date.now() + (files.length <= 12 ? 4000 : 15000),
       };
+      if (deferred) {
+        const start = files.findIndex(file => file.path === deferred);
+        if (start > 0) files = files.slice(start).concat(files.slice(0, start));
+      }
       active.set(source, state);
       if (!error || Object.keys(cursors).length + files.length > 5000) {
         const present = new Set(files.map(file => hash(file.path)));
@@ -147,6 +178,7 @@ export function createAutoCapture(store, { home = homedir(), live = true } = {})
     for (const file of files) {
       const id = hash(file.path);
       const previous = cursors[id];
+      if (previous?.blocked === file.key) { error = 'limit'; continue; }
       if (previous?.key === file.key && !previous.pending) continue;
       const old = !previous && (file.time < since || (file.created > 0 && file.created < since));
       if (old || !file.size || (previous && (file.fileId !== previous.fileId || file.size < previous.size))) {
@@ -154,13 +186,18 @@ export function createAutoCapture(store, { home = homedir(), live = true } = {})
         changed = true;
         continue;
       }
-      if (!remaining || ++reads > 32 || (bytes += file.size) > 32 * 1024 * 1024) {
+      // Permit a single Codex log larger than the usual per-pass budget.
+      if (!remaining || reads >= 32 || (reads && bytes + file.size > 32 * 1024 * 1024)) {
+        state.deferred = file.path;
         state.next = 0;
         break;
       }
+      reads++;
+      bytes += file.size;
       try {
-        const { rows, cursor } = appended(file, previous);
-        if (load(key)?.id !== rule.id) return;
+        const hints = project ? undefined : new Map();
+        const { rows, cursor } = appended(file, previous, hints);
+        if (load(key)?.id !== rule.id || destination(rule, savedPolicy(store)).project !== project) return;
         if (rows.length > remaining) {
           cursor.count -= rows.length - remaining;
           cursor.pending = true;
@@ -168,10 +205,23 @@ export function createAutoCapture(store, { home = homedir(), live = true } = {})
           state.next = 0;
         }
         remaining -= rows.length;
-        if (rows.length) captured += store.add(rows, { source, project: rule.project });
+        if (rows.length) {
+          const options = projectOptions({ home, source, path:file.path, rows, hints, project });
+          const accepted = importableMessages(rows, { ...options, device:store.setting('device') });
+          if (accepted.length) captured += store.add(accepted, options);
+          // Advance past all parsed turns, including events too large to sync.
+          stats.oversized = (stats.oversized ?? 0) + rows.length - accepted.length;
+        }
         cursors[id] = cursor;
         changed = true;
-      } catch { error = 'read'; }
+      } catch (err) {
+        if (err.code === 'RECORD_LIMIT') {
+          // Do not repeatedly read a known unsupported file on idle polls.
+          cursors[id] = { ...(previous ?? baseline(file)), blocked:file.key };
+          error = 'limit';
+          changed = true;
+        } else error = 'read';
+      }
     }
     // Do not advance the archive revision or trigger device sync on idle ticks.
     state.lastScan = now();

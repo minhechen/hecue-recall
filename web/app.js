@@ -22,6 +22,8 @@ const labels = {
   device: ['Devices', '设备'],
   deviceCount: ['devices', '台设备'],
   project: ['Projects', '项目'],
+  unifiedProject: ['Combined view', '统一项目视图'],
+  savedProjects: ['Saved labels', '原始项目标签'],
   search: ['Search conversations, messages…', '搜索对话、消息…'],
   match: ['Find all search terms in', '所有关键词的匹配范围'],
   sameMessage: ['Same message', '同一条消息'],
@@ -89,7 +91,25 @@ const labels = {
   noChats: ['No supported files found. Try the sample chats or open the import guide to choose a file from another folder.', '未找到支持的文件。可以先试用示例对话，或查看导入指南来选择其他目录中的文件。'],
   file: ['Conversation file', '对话文件'],
   projectLabel: ['Project name', '项目名称'],
-  projectHint: ['Use the same name on each device for this project.', '同一项目在不同设备上请使用相同名称。'],
+  projectGrouping: ['Project grouping', '项目归类'],
+  projectAuto: ['Detect automatically', '自动识别'],
+  projectCustom: ['Use one project for all chats', '全部归入同一个项目'],
+  policyScope: ['This setting applies to future imports and auto-capture across all tools on this computer.', '此设置用于本机所有工具今后的导入和自动收集。'],
+  policyDetect: ['Use the Git repository or folder name. If neither is available, use Personal.', '优先使用 Git 仓库名，其次使用文件夹名。未识别时归入 Personal。'],
+  policyUnified: ['New imports and captured messages use this name. The combined view also shows existing and received chats with their original labels.', '新导入和收集的对话使用这个名称。统一视图也会显示历史和收到的对话，保留原标签。'],
+  policyHistory: ['Saving keeps existing labels, capture progress and sync scope unchanged.', '保存后，历史标签、收集进度和同步范围保持不变。'],
+  policyLegacy: ['Some tools still use their previous project names. Saving replaces those settings for future messages.', '部分工具仍按旧设置指定项目。保存后，这些工具的新消息也会按本设置归类。'],
+  legacyProject: ['Previous setting', '旧设置'],
+  savePolicy: ['Save on this computer', '在本机保存'],
+  policySaved: ['Project grouping saved on this computer', '已在本机保存项目归类设置'],
+  basisRepository: ['Git repository', '根据 Git 仓库名识别'],
+  basisFolder: ['Folder name', '根据文件夹名识别'],
+  basisFallback: ['No project detected', '未识别到项目'],
+  basisCustom: ['This computer’s setting', '本机自定义设置'],
+  basisOverride: ['This import only', '仅本次导入'],
+  moreProjects: ['more', '个其他项目'],
+  overrideProject: ['Choose one project for this import only', '仅为本次导入指定一个项目'],
+  reviewAgain: ['Preview again to confirm the project.', '请重新预览以确认项目归类。'],
   previewFile: ['Preview file', '预览文件'],
   importFile: ['Import into Hecue', '导入到 Hecue'],
   importWarning: ['Only a short excerpt is shown. Import saves all supported messages in readable text on this computer. If you sync this archive, they will be included.', '这里只展示部分内容。导入会在本机以明文保存文件中的所有受支持消息。同步此档案时也会包含这些消息。'],
@@ -98,6 +118,11 @@ const labels = {
   findError: ['Couldn’t check for files. Check local permissions and scan again.', '无法检查文件。请确认本机访问权限后重新检测。'],
   fileError: ['The file may have changed. Scan again and preview it before importing.', '文件可能已变化，请重新检测并预览后再导入。'],
   emptyFile: ['No supported messages in this file. Try a different conversation.', '文件中没有支持的消息，请选择另一段对话。'],
+  childFile: ['This Codex subagent log is excluded. Select the parent chat, then preview it before importing.', '这是 Codex 子代理日志，已跳过。请选择主会话，预览后再导入。'],
+  childMissing: ['This is a Codex subagent log. Hecue couldn’t identify a unique parent file. Choose the original chat or check the import guide.', '这是 Codex 子代理日志，未能定位唯一的主会话文件。请选择原始对话或查看导入指南。'],
+  selectParent: ['Select parent chat', '选择主会话'],
+  recordLimit: ['One Codex record exceeds 32 MiB. See the import guide for the command-line option.', '该 Codex 文件中有单条记录超过 32 MiB。请查看导入指南中的命令行方式。'],
+  oversizedSkipped: ['Skipped above the 4 MiB message limit', '单条超过 4 MiB，已跳过'],
   invalidName: ['Enter a project name of 1–128 characters.', '请输入 1 到 128 个字符的项目名称。'],
   stale: ['The preview expired or the data changed. Preview again to continue.', '预览已过期或数据发生变化，请重新预览。'],
   failed: ['Couldn’t complete the request. Refresh the archive and check what changed before trying again.', '请求未能完成。请先刷新档案，检查结果后再试。'],
@@ -123,6 +148,14 @@ const labels = {
   viewReceived: ['View last received message', '查看最近收到的消息'],
   arrival: ['New message', '新收到的消息'],
   emptyPair: ['Both computers are connected. Import a chat on either one, or enable Auto-capture for future messages.', '两台电脑已连接。在任一端导入一段对话，或打开「自动收集」来同步新消息。'],
+  thisConnection: ['This connection', '本次连接'],
+  viewConversations: ['View conversations', '查看对话'],
+  exchangeInProgress: ['Syncing the archives. Keep Hecue open on both computers.', '正在同步档案，请在两台电脑上保持 Hecue 开启。'],
+  offlineDirect: ['Open Hecue on both computers and check that they’re on the same local network.', '请在两台电脑上打开 Hecue，并确认它们在同一局域网。'],
+  emptyImport: ['Hecue only syncs archived messages. Preview and import a chat on either computer.', '只同步已存入 Hecue 的消息。请在任一台电脑上预览并导入对话。'],
+  emptyCaptureOff: ['Hecue only syncs archived messages. On either computer, preview and import an older chat, or turn on Auto-capture and send a new message.', '只同步已存入 Hecue 的消息。请在任一台电脑上预览并导入旧对话，或开启「自动收集」后发一条新消息。'],
+  emptyCaptureOn: ['Send a new message in a tool with Auto-capture on. For older chats, preview and import them on either computer.', '在已开启「自动收集」的工具中发一条新消息。旧对话需在任一台电脑上预览并导入。'],
+  emptyCaptureIssue: ['Check the error in Auto-capture, or preview and import an old chat on either computer.', '请打开「自动收集」查看错误，或在任一台电脑上预览并导入旧对话。'],
   origins: ['Message origins', '消息来源设备'],
   originHint: ['Shows the latest message from each device. Uploads confirm storage only. Other devices must sync to receive changes.', '时间为每台设备的最新消息时间。上传成功表示已写入同步存储，其他设备还需同步才能收到更新。'],
   directOrigin: ['Times show the latest message from each device. Open Hecue on both computers for the next sync.', '时间为每台设备的最新消息时间。两台电脑同时打开 Hecue 后会自动同步。'],
@@ -202,7 +235,7 @@ const labels = {
   pairIssue: ['Couldn’t connect. Try a new code.', '无法连接，请尝试新的配对码。'],
   autoCapture: ['Auto-capture', '自动收集'],
   captureHint: ['Save new messages as you chat', '自动保存之后的新消息'],
-  captureIntro: ['Turn on a tool to save new messages from all its projects under one project name. Older chats still need a manual import.', '开启后，该工具所有项目中的新消息都会归到你指定的项目下。历史对话仍需手动导入。'],
+  captureIntro: ['Choose which tools to capture new messages from. Import older chats manually.', '选择要自动收集新消息的工具。历史对话需手动导入。'],
   capturePrivacy: ['Messages are readable on this computer and included in sync. Turning a tool off keeps messages already saved.', '消息以明文存入本机，并纳入同步。关闭后会保留已收集的消息。'],
   captureMore: ['Hecue checks default folders while running and catches up when reopened. Cursor Markdown exports still need a manual import.', 'Hecue 运行时检查默认目录，重新打开时会补收新消息。Cursor 导出的 Markdown 文件仍需手动导入。'],
   captureOn: ['Auto-capture on', '自动收集已开启'],
@@ -467,13 +500,23 @@ function renderFilters() {
   $('#state').textContent = t(errorReading ? 'offline' : demo ? 'sample' : 'local');
   $('#status').textContent = lastSync ? t('lastSync') + ' · ' + date(lastSync) : count(messages);
   const list = $('#filter-list');
-  const all = filterButton(!Object.values(filters).some(Boolean),t('all'),icon('archive'),reset);
+  // The combined project includes older and received chats. Do not pass
+  // this name to search or restoration as if it were their stored label.
+  const combined = statusInfo.projectPolicy?.mode === 'custom' && statusInfo.projectPolicy.project;
+  const all = filterButton(!Object.values(filters).some(Boolean),combined || t('all'),icon('archive'),reset);
   all.append(el('span','tail',lastCount));
   list.replaceChildren(all);
+  if (combined) {
+    all.id = 'combined-project';
+    label(all,combined + ' · ' + t('all'));
+    list.prepend(el('h2',null,t('unifiedProject')));
+  }
   for (const key of Object.keys(filters)) {
     const options = statusInfo[key+'s'];
     if (!options.length) continue;
-    list.append(el('h2',null,t(key)));
+    const byLabel = combined && key === 'project';
+    if (byLabel && options.length === 1 && options[0] === combined && !filters.project) continue;
+    list.append(el('h2',null,t(byLabel ? 'savedProjects' : key)));
     options.forEach((value,index) => {
       const visual = key === 'project' ? el('i','project color'+index%5) : icon(key === 'source' ? value : key);
       const active = filters[key] === value;
@@ -500,7 +543,10 @@ function renderConnections() {
     connections = createConnections({
       $, t, el, label, icon, count, fullTime, sources, request, reportError,
       status:() => statusInfo,
-      project:() => !setup.hidden ? projectName.value : filters.project || transcript?.session.project,
+      getProject, onPolicySaved:() => {
+        renderFilters();
+        if (!$('#capture-dialog').open) notice(t('policySaved'));
+      },
       onSynced:() => refresh(false,false,true),
     });
     connections.render();
@@ -924,6 +970,7 @@ function reset() {
 // never filesystem paths. Changing any input invalidates the review.
 const setup = $('#setup');
 const projectName = $('#project-name');
+const overrideProject = $('#override-project');
 const fileSelect = $('#file');
 let tools, tool, preview, scanning = false, busy = false;
 let editingSetup = false;
@@ -933,7 +980,8 @@ function fullTime(iso) {
   return iso ? new Date(iso).toLocaleString(document.documentElement.lang,{dateStyle:'medium',timeStyle:'short'}) : '—';
 }
 function totals(data) {
-  return data.sessions + ' ' + t(data.sessions === 1 ? 'conversation' : 'conversations') + ' · ' + count(data.messages);
+  const summary = data.sessions + ' ' + t(data.sessions === 1 ? 'conversation' : 'conversations') + ' · ' + count(data.messages);
+  return data.oversized ? summary + ' · ' + t('oversizedSkipped') + ' ' + count(data.oversized) : summary;
 }
 function reportError(id,error,fallback = 'failed') {
   const message = error?.message;
@@ -941,13 +989,89 @@ function reportError(id,error,fallback = 'failed') {
   $(id).textContent = error ? t(key) : '';
   $(id).hidden = !error;
 }
+function getProject(input,errorId) {
+  const value = input.value.trim();
+  if (value && value.length <= 128 && !/[\x00-\x1f]/.test(value)) return value;
+  reportError(errorId,new Error(),'invalidName');
+  input.focus();
+  return null;
+}
+function defaultProject() {
+  const policy = statusInfo.projectPolicy;
+  return policy?.mode === 'custom' ? policy.project : null;
+}
+function renderPreview() {
+  // Another window may have changed this computer's default since preview.
+  if (!overrideProject.checked && preview.defaultProject !== defaultProject()) {
+    clearPreview();
+    $('#review-again').hidden = true;
+    reportError('#setup-error',new Error('stale'));
+    return;
+  }
+  if (preview.language === language) return;
+  preview.language = language;
+  const basis = item => t(overrideProject.checked ? 'basisOverride' : ({
+    repository:'basisRepository',folder:'basisFolder',fallback:'basisFallback',custom:'basisCustom',
+  })[item.basis] || 'basisFallback');
+  const projects = preview.projects || [preview];
+  $('#preview-project').textContent = projects[0].project;
+  $('#preview-basis').textContent = basis(projects[0]);
+  const extra = projects.slice(1,3).map(item => {
+    const row = el('div','project-result-row');
+    row.append(el('bdi',null,item.project),el('span','hint',basis(item)));
+    return row;
+  });
+  if (projects.length > 3) extra.push(el('span','hint','+ ' + (projects.length-3) + ' ' + t('moreProjects')));
+  $('#preview-extra').replaceChildren(...extra);
+  $('#review-again').hidden = true;
+  $('#import-project').hidden = $('#project-result').hidden = false;
+  $('#preview-count').textContent = totals(preview);
+  $('#sample-text').textContent = preview.sample;
+  $('#preview').hidden = $('#import-file').hidden = false;
+  $('#preview-file').hidden = true;
+}
 function clearPreview() {
   preview = null;
+  $('#project-result').hidden = true;
+  $('#preview-project').textContent = $('#preview-basis').textContent = '';
+  $('#preview-extra').replaceChildren();
+  $('#review-again').hidden = $('#import-project').hidden;
+  $('#child-notice').hidden = $('#select-parent').hidden = true;
+  $('#select-parent').onclick = null;
   $('#preview-count').textContent = '';
   $('#sample-text').textContent = '';
   $('#preview').hidden = $('#import-file').hidden = true;
   $('#preview-file').hidden = false;
   reportError('#setup-error');
+}
+// A one-time override belongs only to the file that was previewed.
+function resetFilePreview() {
+  overrideProject.checked = false;
+  projectName.value = '';
+  $('#import-project').hidden = $('#override-field').hidden = true;
+  clearPreview();
+}
+function showChildNotice(parent) {
+  const notice = $('#child-notice');
+  notice.dataset.text = parent ? 'childFile' : 'childMissing';
+  notice.textContent = t(notice.dataset.text);
+  notice.hidden = false;
+  if (!parent) return;
+  const select = $('#select-parent');
+  select.hidden = false;
+  $('#preview-file').hidden = true;
+  select.onclick = () => {
+    editingSetup = true;
+    if (!tool.files.some(file => file.id === parent.id)) {
+      tool.files.push(parent);
+      fileSelect.add(new Option(parent.name,parent.id));
+    }
+    fileSelect.value = parent.id;
+    resetFilePreview();
+    fileInfo();
+    drawTools();
+    $('#preview-file').focus();
+  };
 }
 function fileInfo() {
   const file = tool.files[fileSelect.selectedIndex];
@@ -956,7 +1080,7 @@ function fileInfo() {
   $('#file-info').textContent = fullTime(file.modifiedAt) + ' · ' + size;
 }
 function pickTool(item) {
-  clearPreview();
+  resetFilePreview();
   tool = item;
   fileSelect.replaceChildren(...item.files.map(file => new Option(file.name,file.id)));
   fileSelect.selectedIndex = 0;
@@ -978,7 +1102,7 @@ function drawTools() {
 }
 async function scanFiles() {
   if (busy || scanning) return;
-  clearPreview();
+  resetFilePreview();
   scanning = true;
   $('#rescan').disabled = true;
   tools = [];
@@ -1008,14 +1132,13 @@ function enterSetup(editing = false) {
   $('#leave-setup').hidden = !statusInfo.messages;
   $('#setup-title').textContent = t(statusInfo.messages ? 'addChat' : 'start');
   $('#project-suggestions').replaceChildren(...statusInfo.projects.map(value => new Option(value,value)));
-  projectName.value = filters.project || 'Personal';
   setup.scrollTop = 0;
   $('#setup-title').focus();
   scanFiles();
 }
 function leaveSetup() {
   if (setup.hidden || busy) return;
-  clearPreview();
+  resetFilePreview();
   tools = tool = null;
   $('#tools').replaceChildren();
   $('#project-suggestions').replaceChildren();
@@ -1036,37 +1159,41 @@ function renderSetup() {
   $('#setup-title').textContent = t(statusInfo.messages ? 'addChat' : 'start');
   if (tools) drawTools();
   if (tool) fileInfo();
-  if (preview) $('#preview-count').textContent = totals(preview);
+  if (preview) renderPreview();
 }
 async function submitFile(save) {
   if (busy || !tool || (save && !preview)) return;
-  const project = projectName.value.trim();
-  if (!project || /[\x00-\x1f]/.test(project)) {
-    reportError('#setup-error',new Error(),'invalidName');
-    projectName.focus();
-    return;
+  const selection = {id:fileSelect.value};
+  if (overrideProject.checked) {
+    selection.project = getProject(projectName,'#setup-error');
+    if (!selection.project) return;
   }
-  const id = fileSelect.value;
   busy = true;
   $('#setup').setAttribute('aria-busy','true');
   for (const control of setup.querySelectorAll('button,fieldset')) control.disabled = true;
   let saved;
   try {
     if (save) {
-      saved = await request('setup/import',{id,project,previewId:preview.previewId});
+      saved = await request('setup/import',{...selection,previewId:preview.previewId});
     } else {
       clearPreview();
-      const data = await request('setup/preview',{id,project});
-      if (!data.messages) throw new Error('empty');
-      preview = data;
-      $('#preview-count').textContent = totals(data);
-      $('#sample-text').textContent = data.sample;
-      $('#preview').hidden = $('#import-file').hidden = false;
-      $('#preview-file').hidden = true;
+      const policy = defaultProject();
+      const data = await request('setup/preview',selection);
+      if (data.reason === 'subagent') {
+        showChildNotice(data.parent);
+      } else if (!data.messages && data.oversized) {
+        $('#setup-error').textContent = t('oversizedSkipped') + ' ' + count(data.oversized);
+        $('#setup-error').hidden = false;
+      } else {
+        if (!data.messages) throw new Error('empty');
+        preview = {...data,defaultProject:policy};
+        renderPreview();
+      }
     }
   } catch (error) {
     clearPreview();
-    reportError('#setup-error',error,error.message === 'invalid' ? 'fileError' : 'failed');
+    const fallback = error.message === 'recordLimit' ? 'recordLimit' : error.message === 'invalid' ? 'fileError' : 'failed';
+    reportError('#setup-error',error,fallback);
   } finally {
     busy = false;
     setup.setAttribute('aria-busy','false');
@@ -1074,7 +1201,7 @@ async function submitFile(save) {
     drawTools();
   }
   if (!saved) {
-    (preview ? $('#import-file') : $('#preview-file')).focus();
+    (preview ? $('#import-file') : !$('#select-parent').hidden ? $('#select-parent') : $('#preview-file')).focus();
     return;
   }
   leaveSetup();
@@ -1088,7 +1215,18 @@ async function submitFile(save) {
 $('#open-import').onclick = () => enterSetup(true);
 $('#leave-setup').onclick = leaveSetup;
 $('#rescan').onclick = scanFiles;
-fileSelect.onchange = () => { clearPreview(); fileInfo(); };
+fileSelect.onchange = () => { resetFilePreview(); fileInfo(); };
+overrideProject.onchange = () => {
+  editingSetup = true;
+  const checked = overrideProject.checked;
+  $('#override-field').hidden = !checked;
+  projectName.value = checked && !preview?.projects ? preview?.project || '' : '';
+  clearPreview();
+  if (checked) {
+    projectName.focus();
+    projectName.select();
+  }
+};
 projectName.oninput = clearPreview;
 $('#preview-file').onclick = () => submitFile(false);
 $('#import-file').onclick = () => submitFile(true);

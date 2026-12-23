@@ -48,10 +48,31 @@ test('read-only dashboards cannot be upgraded by sending setup headers', async t
   await get('setup', 404);
   await get('pair',404);
   for (const route of ['setup/preview', 'setup/import', 'privacy/preview', 'privacy/delete', 'privacy/retention',
-    'pair/host','pair/join','pair/confirm','capture/enable','capture/disable','restore/preview']) {
+    'pair/host','pair/join','pair/confirm','capture/enable','capture/disable','restore/preview','projects/policy']) {
     await post(route, {}, 405);
   }
   assert.equal(store.status().messages, 1);
+});
+
+test('grouping is local, authenticated, and independent of opt-in capture scopes', async t => {
+  const {get,post,headers} = await dashboard(t);
+  const target = 'projects/policy';
+  const project = 'Notebook';
+  const custom = {mode:'custom',project};
+  assert.deepEqual((await get('status')).projectPolicy,{mode:'auto'});
+  await post(target,custom,403,{...headers,'X-Hecue-Token':''});
+  await post(target,custom,403,{...headers,Origin:'https://example.org'});
+  await post(target,{mode:'custom',project:' '},400);
+  assert.deepEqual((await get('status')).projectPolicy,{mode:'auto'});
+  await post('capture/enable',{source:'claude',project:'Prior'});
+  assert.equal((await get('status')).projectPolicy.legacy,true);
+  const changed = await post(target,custom);
+  assert.deepEqual(changed.projectPolicy,custom);
+  assert.deepEqual(changed.capture.rules.map(r => [r.source,r.project]),[['claude',project]]);
+  assert.equal((await get('status',200,{})).projectPolicy,undefined);
+  const automatic = await post(target,{mode:'auto'});
+  assert.deepEqual(automatic.projectPolicy,{mode:'auto'});
+  assert.deepEqual(automatic.capture.rules.map(r => [r.source,r.project]),[['claude',null]]);
 });
 
 test('preview requires local authorization and cannot install a rule or mix projects',async t => {

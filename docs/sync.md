@@ -34,6 +34,14 @@ If either computer cannot reach `workers.dev`, a self-hosted bridge on that doma
 3. Check the connection and last exchange above the conversation list. Select the latest received message to jump to it. You can now [set up auto-restore for new chats](restore.md) on this computer. Both local and Internet pairing support one peer and up to 100,000 combined messages and deletion markers. The browser UI from `hecue setup` also supports these modes.
 4. To stop, choose **Disconnect and forget** on both computers. Already received messages stay on each computer.
 
+### Connected but missing a conversation?
+
+Pairing exchanges saved Hecue messages and deletions across all projects. It leaves the original files alone. Two empty archives can show **Connected** and a **Last sync** time with zero messages transferred.
+
+1. Search Hecue on the computer where you had the chat. If it is missing, [preview and import the transcript](capture.md#find-a-recent-conversation). The recent file list only shows candidates.
+2. To test new messages, enable **Auto-capture** for the tool on the computer where you use it, then send a test question. Capture starts when you enable it. The receiver can leave it off.
+3. Keep Hecue running on both computers. Clear filters and search for the same phrase in **All conversations** on the receiver. If only the sender finds it, check **Sync** on both for pending changes, errors or a reconnecting peer.
+
 ## Use a synced folder on desktop
 
 This option works across networks and at different times. Use a dedicated, private folder with offline files enabled in iCloud Drive, OneDrive or another sync service. Keep the local Hecue database and the original transcripts outside this folder.

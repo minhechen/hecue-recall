@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {
-  linkSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, truncateSync, utimesSync, writeFileSync,
+  appendFileSync, linkSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, truncateSync, utimesSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -37,7 +37,8 @@ test('suggestions reveal limited metadata, skip unrelated files and never popula
   write('.codex/sessions/subagents/bad.jsonl');
   write('.codex/sessions/fake\u202e.jsonl');
   write('.codex/sessions/empty.jsonl', '');
-  truncateSync(write('.codex/sessions/large.jsonl'), 16 * 1024 * 1024 + 1);
+  truncateSync(write('.codex/sessions/large.jsonl'), 256 * 1024 * 1024 + 1);
+  truncateSync(write(claude + 'large.jsonl'), 16 * 1024 * 1024 + 1);
   write(claude + 'agent-test.jsonl');
   write(claude + 'id/subagents/bad.jsonl');
   write(claude + 'config.json');
@@ -69,6 +70,68 @@ test('only the newest twelve candidates per tool get opaque IDs valid for this s
   assert.throws(() => createSetup(store, { home }).preview({ id, project }), /Select/);
   discover();
   assert.throws(() => preview({ id, project }), /Select/);
+});
+
+const thread = '018f915a-1aa2-732c-8fcb-5f00297bacd3';
+const parentName = 'rollout-2026-12-01T10-30-00-' + thread + '.jsonl';
+const childLog = parent_thread_id => JSON.stringify({
+  type:'session_meta', payload:{ id:'child', source:{ subagent:{ other:'worker' } }, parent_thread_id },
+}) + '\n' + prompt('private instructions');
+
+test('a subagent preview points to a large main chat outside the picker, requiring its own review', t => {
+  const { store, write, discover, preview, importFile } = fixture(t);
+  const header = '\uFEFF' + JSON.stringify({ type:'session_meta', payload:{id:thread} }) + '\r\n';
+  const file = write('.codex/sessions/2026/12/01/' + parentName, header);
+  const tool = JSON.stringify({ type:'response_item', payload:{ type:'function_call_output', output:'x'.repeat(512 * 1024) } }) + '\n';
+  for (let i = 0; i < 36; i++) appendFileSync(file, tool);
+  appendFileSync(file, '\nbad json\n' + prompt('original conversation'));
+  utimesSync(file, 1000, 1000);
+  for (let i = 0; i < 12; i++) write('.codex/sessions/rollout-child-' + i + '.jsonl', childLog(thread));
+  const { files } = discover().sources[0];
+  assert.equal(files.length, 12);
+  assert.ok(files.every(f => f.name !== parentName));
+  const child = preview({ id:files[0].id, project });
+  assert.equal(child.reason, 'subagent');
+  assert.equal(child.messages, 0);
+  assert.equal(child.parent.name, parentName);
+  assert.doesNotMatch(JSON.stringify(child), /original conversation|private instructions|\.codex/);
+  const { id } = child.parent;
+  assert.throws(() => importFile({ id, project, previewId:child.previewId }), /Preview/);
+  const review = preview({ id, project });
+  assert.equal(review.messages, 1);
+  assert.equal(review.sample, 'original conversation');
+  assert.equal(store.status().messages, 0);
+  appendFileSync(file, '\n' + prompt('arrived during review'));
+  assert.throws(() => importFile({ id, project, previewId:review.previewId }), /changed/);
+  const fresh = preview({ id, project });
+  assert.equal(fresh.messages, 2);
+  assert.equal(importFile({ id, project, previewId:fresh.previewId }).imported, 2);
+  assert.equal(store.sessions({ q:'private' }).total, 0);
+});
+
+test('ambiguous or untrusted parent references never select a file or leak a path', t => {
+  const { write, discover, preview } = fixture(t);
+  write('.codex/sessions/first/' + parentName, prompt('sensitive'));
+  write('.codex/sessions/second/' + parentName, prompt('other'));
+  for (const ref of [thread, '../../secret', undefined]) {
+    write(codex, childLog(ref));
+    const { id } = discover().sources[0].files.find(f => f.name === 'rollout-a.jsonl');
+    assert.deepEqual(preview({id, project}), { messages:0, sessions:0, sample:'', reason:'subagent', parent:null });
+  }
+});
+
+test('chunked Codex import preserves split UTF-8, invalid and blank lines, and CLI message identities', t => {
+  const { store, write, discover, preview, importFile } = fixture(t);
+  const before = '\uFEFFbad line\n\n';
+  const padding = 1024 * 1024 - Buffer.byteLength(before + prompt('').split('""')[0] + '"') - 1;
+  const content = before + ' '.repeat(padding) + prompt('验证🙂') + '\r\n' + prompt('last line');
+  assert.equal(Buffer.byteLength(content.slice(0, content.indexOf('验'))), 1024 * 1024 - 1);
+  write(codex, content);
+  const { id } = discover().sources[0].files[0];
+  const { previewId, sample } = preview({ id, project });
+  assert.equal(sample, '验证🙂');
+  assert.equal(importFile({ id, project, previewId }).imported, 2);
+  assert.equal(store.add(parseTranscript('codex', content, 'rollout-a.jsonl'), { source:'codex', project }), 0);
 });
 
 test('preview is redacted, read-only and bound to the reviewed file, project and one import', t => {

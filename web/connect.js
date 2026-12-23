@@ -6,7 +6,7 @@ export function liveExchange({ management, pair, sync }) {
   const pending = waiting > 0;
   if (pair.state === 'connected' || pair.state === 'offline') {
     const offline = pair.state === 'offline';
-    const syncing = !pair.lastSync || pending;
+    const syncing = !(pair.exchanged ?? Boolean(pair.lastSync)) || pending;
     return {
       state:offline ? 'offline' : syncing ? 'syncing' : 'ok',
       message:offline ? offlineMessage(pair) : syncing ? 'syncing' : 'connected',
@@ -28,12 +28,27 @@ function offlineMessage(pair) {
   return pair.error === 'bridgeChanged' ? 'bridgeChangedTitle' : 'reconnect';
 }
 
+// Scanned files are only candidates for import. Explain an empty archive
+// once the current connection has actually exchanged its first updates.
+function setupGuidance({messages,capture}, live) {
+  if (live.state === 'offline') {
+    if (live.message === 'bridgeChangedTitle') return 'bridgeChanged';
+    return live.mode === 'internet' ? 'onlineLinked' : 'offlineDirect';
+  }
+  if (live.state === 'syncing') return 'exchangeInProgress';
+  if (messages) return null;
+  if (!capture) return 'emptyImport';
+  if (capture.rules.some(rule => rule.error || rule.oversized)) return 'emptyCaptureIssue';
+  return capture.rules.length ? 'emptyCaptureOn' : 'emptyCaptureOff';
+}
+
 // This module loads only on the private local dashboard. Nothing read by the
 // scanner leaves the browser except a validated code for the local join API.
 export function createConnections({
-  $, t, el, label, icon, count, fullTime, sources, request, reportError, status, project, onSynced,
+  $, t, el, label, icon, count, fullTime, sources, request, reportError, status, getProject, onPolicySaved, onSynced,
 }) {
   const capture = $('#capture-dialog');
+  const policyDialog = $('#project-dialog');
   const pair = $('#pair-dialog');
   const codeInput = $('#join-code');
   const camera = $('#camera');
@@ -41,14 +56,40 @@ export function createConnections({
   const linked = data => ['connected','offline'].includes(data.state);
   const inProgress = data => ['hosting','connecting','verify','waiting'].includes(data.state);
   const controls = new Map();
-  let captureBusy = false;
+  let captureBusy = false, policyBusy = false;
   let current, view, changing = false, disconnected = false, revision = 0, poll;
   let scanVersion = 0, scanTimer, invitation, connectingViaBridge = false;
+
+  // A receipt must not interrupt a file selection or preview. Let the user
+  // return to the archive through the same action as the Back button.
+  $('#setup-view').onclick = () => $('#leave-setup').click();
+  function renderExchange(info, live) {
+    const panel = $('#setup-exchange');
+    panel.hidden = !live;
+    $('#pair-empty').hidden = live?.state !== 'ok' || !!info.messages;
+    if (!live) return;
+    panel.dataset.state = live.state;
+    const hint = setupGuidance(info,live);
+    const text = hint ? t(hint) : '';
+    const local = t('thisDevice') + ' · ' + count(info.messages);
+    const transfer = live.state === 'offline' ? t(live.message) :
+      [t('thisConnection'),t('sent') + ' ' + live.sent,t('received') + ' ' + live.received].join(' · ');
+    // Avoid repeating an unchanged live announcement after each heartbeat.
+    for (const [id,value] of [['#setup-local',local],['#setup-transfer',transfer],['#setup-guidance',text]]) {
+      if ($(id).textContent !== value) $(id).textContent = value;
+    }
+    $('#setup-view').hidden = !info.messages;
+    if (!$('#pair-empty').hidden) $('#pair-empty').textContent = text;
+  }
 
   function render() {
     const info = status();
     const canPair = info.management && !!info.pair;
     const canCapture = info.management && !!info.capture;
+    const data = pair.open && current ? current : info.pair;
+    const live = canPair && linked(data) ? liveExchange({...info,pair:data}) : null;
+    renderExchange(info,live);
+    renderPolicy(info);
     $('#quick-actions').hidden = !$('#setup').hidden || !(canPair || canCapture);
     $('.setup-options').hidden = !(canPair || canCapture);
     const welcome = canPair && !info.messages && !info.pair.drive && !linked(info.pair) && !inProgress(info.pair);
@@ -59,32 +100,100 @@ export function createConnections({
       const {rules} = info.capture;
       const dot = $('.capture-action .status-dot');
       dot.hidden = !rules.length;
-      const issue = rules.some(rule => rule.error);
+      const issue = rules.some(rule => rule.error || rule.oversized);
       dot.parentElement.dataset.state = issue ? 'error' : 'ok';
       label(dot.parentElement,rules.length ? t(issue ? 'captureIssue' : 'captureOn') + ' · ' + rules.map(rule => sources[rule.source]).join(', ') : t('captureOff'));
-      $('#capture-hint').textContent = rules.map(rule => sources[rule.source]).join(' · ') || t('captureHint');
+      $('#capture-hint').textContent = rules.map(rule => sources[rule.source]).join(' · ') || t(live ? 'captureOff' : 'captureHint');
       if (capture.open && !captureBusy) updateRules(rules);
     } else if (capture.open) capture.close();
     if (canPair) {
-      const data = pair.open && current ? current : info.pair;
       const key = linked(data) ? 'linked' : inProgress(data) ? 'pairing' : 'pair';
       for (const name of document.querySelectorAll('.pair-name')) name.textContent = t(key);
-      $('#pair-hint').textContent = linked(data) ? [data.peer,t(data.state === 'offline' ? offlineMessage(data) : 'connected')].join(' · ') :
+      $('#pair-hint').textContent = live ? [data.peer,t(live.message)].join(' · ') :
         t(info.pair.drive ? 'folder' : info.pair.bridge || info.pair.custom ? 'onlineHint' : 'pairHint');
+      if (live && pair.open) $('#peer-state').textContent = t(live.message) + ' · ' + t(data.mode || 'direct');
       const action = $('#quick-actions .connect-action');
       action.dataset.state = data.state;
       label(action,[t(key),data.peer].filter(Boolean).join(' · '));
       $('#pair-received').hidden = !linked(data) || !info.latestReceived || !$('#preview').hidden;
-      $('#pair-empty').hidden = data.state !== 'connected' || !data.lastSync || !!info.messages;
     } else if (pair.open) pair.close();
   }
 
-  // Leave any unsaved project label and its cursor position alone on refresh.
+  // Both entry points edit the same local default. Background scans refresh
+  // the summaries without overwriting an open dialog's unsaved input.
+  function renderPolicy(info) {
+    const policy = info.management && info.projectPolicy;
+    $('#setup-policy').hidden = $('#capture-policy').hidden = !policy;
+    if (!policy) {
+      if (policyDialog.open) policyDialog.close();
+      return;
+    }
+    const group = policy.mode === 'custom' ? policy.project : t('projectAuto');
+    $('#setup-policy-current').textContent = group;
+    $('#capture-policy-current').textContent = policy.legacy ? t('legacyProject') : group;
+    $('#policy-legacy').hidden = !policy.legacy;
+  }
+  function policyChoice() {
+    $('#policy-field').hidden = $('#policy-unified').hidden = !$('#policy-custom').checked;
+    reportError('#policy-error');
+  }
+  function openPolicy() {
+    const info = status();
+    if (!info.management || !info.projectPolicy || policyBusy || captureBusy) return;
+    const custom = info.projectPolicy.mode === 'custom';
+    $('#policy-auto').checked = !custom;
+    $('#policy-custom').checked = custom;
+    $('#policy-name').value = custom ? info.projectPolicy.project : '';
+    $('#policy-suggestions').replaceChildren(...info.projects.map(value => new Option(value,value)));
+    policyChoice();
+    policyDialog.showModal();
+    $(custom ? '#policy-custom' : '#policy-auto').focus();
+  }
+  async function savePolicy() {
+    if (!policyDialog.open || policyBusy || !status().management) return;
+    const policy = {mode:$('#policy-custom').checked ? 'custom' : 'auto'};
+    if (policy.mode === 'custom') {
+      policy.project = getProject($('#policy-name'),'#policy-error');
+      if (!policy.project) return;
+    }
+    policyBusy = true;
+    reportError('#policy-error');
+    policyDialog.setAttribute('aria-busy','true');
+    for (const control of policyDialog.querySelectorAll('button,input')) control.disabled = true;
+    try {
+      const result = await request('projects/policy',policy);
+      if (!status().management) return;
+      status().projectPolicy = result.projectPolicy;
+      status().capture = result.capture;
+      policyDialog.close();
+      if (capture.open) $('#capture-status').textContent = t('policySaved');
+      onPolicySaved();
+      onSynced();
+    } catch (error) {
+      reportError('#policy-error',error,error.message === 'invalid' ? 'invalidName' : 'failed');
+    } finally {
+      policyBusy = false;
+      policyDialog.setAttribute('aria-busy','false');
+      for (const control of policyDialog.querySelectorAll('button,input')) control.disabled = false;
+    }
+  }
+  $('#setup-policy').onclick = $('#capture-policy').onclick = openPolicy;
+  $('#policy-auto').onchange = $('#policy-custom').onchange = policyChoice;
+  $('#save-policy').onclick = savePolicy;
+  $('#policy-name').onkeydown = event => {
+    if (!event.isComposing && event.key === 'Enter') savePolicy();
+  };
+  policyDialog.oncancel = event => { if (policyBusy) event.preventDefault(); };
+  policyDialog.onclose = () => {
+    if (policyDialog.open) return;
+    $('#policy-name').value = '';
+    $('#policy-suggestions').replaceChildren();
+  };
+
   function openCapture() {
     if (!status().management || captureBusy) return;
     reportError('#capture-error');
     $('#capture-status').textContent = '';
-    $('#capture-projects').replaceChildren(...status().projects.map(value => new Option(value,value)));
     controls.clear();
     const rows = [];
     for (const [source,name] of Object.entries(sources)) {
@@ -95,18 +204,11 @@ export function createConnections({
       toggle.setAttribute('aria-label',name + ' · ' + t('autoCapture'));
       toggle.onclick = () => changeRule(source);
       title.append(icon(source),el('strong',null,name),toggle);
-      const field = el('label','field');
-      const input = el('input');
-      input.maxLength = 128;
-      input.autocomplete = 'off';
-      input.required = true;
-      input.setAttribute('list','capture-projects');
-      input.value = project()?.trim() || 'Personal';
-      field.append(el('span',null,t('projectLabel')),input);
+      const group = el('small','capture-project hint');
       const details = el('small','hint');
       const warning = el('small','capture-issue');
-      controls.set(source,{toggle,input,details,warning});
-      row.append(title,field,details,warning);
+      controls.set(source,{toggle,group,details,warning});
+      row.append(title,group,details,warning);
       rows.push(row);
     }
     $('#capture-tools').replaceChildren(...rows);
@@ -114,48 +216,43 @@ export function createConnections({
     capture.showModal();
   }
   function updateRules(rules) {
-    for (const [source,{toggle,input,details,warning}] of controls) {
+    for (const [source,{toggle,group,details,warning}] of controls) {
       const rule = rules.find(item => item.source === source);
       toggle.setAttribute('aria-checked',String(!!rule));
       toggle.disabled = captureBusy;
-      input.disabled = captureBusy || !!rule;
-      if (rule) input.value = rule.project;
-      details.hidden = !rule;
+      group.hidden = details.hidden = !rule;
       if (rule) {
+        group.textContent = rule.project ? t(rule.legacy ? 'legacyProject' : 'projectLabel') + ' · ' + rule.project : t('projectAuto');
         const key = rule.lastCapture ? 'lastCapture' : 'lastScan';
         details.textContent = count(rule.captured) + ' · ' + t(key) + ' ' + fullTime(rule.lastCapture || rule.lastScan);
       }
-      warning.hidden = !rule?.error;
+      warning.hidden = !rule?.error && !rule?.oversized;
       const issue = rule?.error === 'unavailable' ? 'captureUnavailable' : rule?.error === 'limit' ? 'captureLimit' : 'captureRead';
-      warning.textContent = rule?.error ? t(issue) : '';
+      warning.textContent = [rule?.error && t(issue), rule?.oversized && t('oversizedSkipped') + ' ' + count(rule.oversized)]
+        .filter(Boolean).join(' · ');
     }
   }
   async function changeRule(source) {
     if (captureBusy) return;
-    const {input,toggle} = controls.get(source);
+    const {toggle} = controls.get(source);
     const enable = toggle.getAttribute('aria-checked') !== 'true';
-    const name = input.value.trim();
-    if (enable && (!name || !input.reportValidity())) {
-      reportError('#capture-error',new Error(),'invalidName');
-      input.focus();
-      return;
-    }
     captureBusy = true;
     reportError('#capture-error');
     $('#capture-status').textContent = t('loading');
     capture.setAttribute('aria-busy','true');
-    for (const b of capture.querySelectorAll('button,input')) b.disabled = true;
+    for (const b of capture.querySelectorAll('button')) b.disabled = true;
     try {
-      const next = enable ? await request('capture/enable',{source,project:name}) : await request('capture/disable',{source});
+      const next = await request(enable ? 'capture/enable' : 'capture/disable',{source});
       status().capture = next;
       $('#capture-status').textContent = sources[source] + ' · ' + t(enable ? 'captureOn' : 'captureOff');
+      onSynced();
     } catch (error) {
       $('#capture-status').textContent = '';
       reportError('#capture-error',error);
     } finally {
       captureBusy = false;
       capture.setAttribute('aria-busy','false');
-      for (const b of capture.querySelectorAll('button.dismiss')) b.disabled = false;
+      for (const b of capture.querySelectorAll('button')) b.disabled = false;
       render();
       toggle.focus({preventScroll:true});
     }
@@ -165,7 +262,6 @@ export function createConnections({
     if (capture.open) return;
     controls.clear();
     $('#capture-tools').replaceChildren();
-    $('#capture-projects').replaceChildren();
   };
   for (const button of document.querySelectorAll('.capture-action')) button.onclick = openCapture;
 
@@ -242,8 +338,6 @@ export function createConnections({
     $('#confirm-pair').hidden = data.state !== 'verify' || !/^\d{6}$/.test(data.verification);
     if (ready) {
       $('#peer-name').textContent = data.peer;
-      const state = data.state === 'offline' ? offlineMessage(data) : data.lastSync ? 'connected' : 'syncing';
-      $('#peer-state').textContent = t(state) + ' · ' + t(data.mode || 'direct');
       $('#link-hint').textContent = data.error === 'bridgeChanged' ? '' : t(data.mode === 'internet' ? 'onlineLinked' : 'directHint');
       $('#link-bridge').hidden = data.mode !== 'internet';
       $('#link-bridge bdi').textContent = bridge || '—';

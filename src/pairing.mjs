@@ -107,6 +107,7 @@ export function createPairing(store, {
     const selected = saved?.room ? bridgeOrigin(saved.origin) : origin;
     return {
       state, error, role:session?.role || null, peer:saved?.peer || null, ...stats,
+      exchanged:state === 'connected' && !!current?.exchanged,
       bridge:selected ? new URL(selected).host : null, custom, mode:session?.room ? 'internet' : 'direct', drive:drive(),
       freeBridge:shared ? new URL(shared).host : null,
       ...(hosting ? { code:session.code, ...(image ? { qr:session.qr } : {}) } : {}),
@@ -276,6 +277,8 @@ export function createPairing(store, {
         session = saved;
         phase = 'exchange';
         state = 'connected';
+        // A previous receipt is useful offline, but says nothing about this socket.
+        stats = { sent:0, received:0, lastSync:stats.lastSync };
         failures = 0;
         error = null;
         // TLS idle timeouts are also reset by our own writes. Check inbound
@@ -290,6 +293,7 @@ export function createPairing(store, {
           try { send({ type:'ping' }); } catch (err) { fail(err); }
         }, interval).unref();
         link.direct = startDirect(store,send, result => {
+          link.exchanged = true;
           stats = result;
           store.set('directReceipt', JSON.stringify({fingerprint,lastSync:result.lastSync}));
         }, fail, session.room ? 'internet' : 'direct');

@@ -10,6 +10,7 @@ const hex = /^[0-9a-f]{64}$/;
 const label = s => typeof s === 'string' && s.trim().length > 0 && s.length <= 128 && !/[\x00-\x1f]/.test(s);
 const fields = 'id,sessionId,source,project,device,role,text,at,position';
 const order = 'at,position,id';
+const oversized = event => Buffer.byteLength(JSON.stringify(event)) > 4 * 1024 * 1024;
 
 // The latest matching turn may contain only some of the terms. Search the
 // original text before trimming, including code far beyond the first screen.
@@ -36,14 +37,27 @@ export function redact(text) {
     .replace(/(\b(?:[\w-]*(?:api[_-]?key|password|secret|token)|HECUE_KEY)["']?\s*[:=]\s*["']?)[^\s"'&,;]{6,}/gi, '$1[redacted]');
 }
 
-export function eventFor(row, { source, project, device, position = 0, baseTime = Date.now() }) {
+export function eventFor(row, { source, project, bySession, device, position = 0, baseTime = Date.now() }) {
   if (!row.session || typeof row.text !== 'string') throw new Error('Missing session or message');
+  if (bySession) project = bySession.get(row.session);
   const sessionId = digest(source, project, row.session);
   const text = redact(row.text.replaceAll('\0', '')).trim();
   const id = digest(sessionId, row.role, row.nativeId ?? randomUUID(), text);
   const parsed = Date.parse(row.at);
   const at = new Date(Number.isFinite(parsed) ? parsed : baseTime).toISOString();
   return { id, sessionId, source, project, device, role: row.role, text, at, position };
+}
+
+// Preview and capture must agree with the archive's limit on a serialized
+// event, including redaction, metadata and JSON escaping. Small messages
+// fit even with six bytes per escaped UTF-16 unit and both labels present.
+export function importableMessages(rows, options) {
+  const accepted = [];
+  for (const row of rows) {
+    if (row.text.length > 512 * 1024 && oversized(eventFor(row, { ...options, position:accepted.length }))) continue;
+    accepted.push(row);
+  }
+  return accepted;
 }
 
 // Some Node builds ship SQLite without FTS5. A connection-local trigger lets
@@ -173,7 +187,7 @@ export function openStore(path = ':memory:') {
         !label(m.device) || !label(m.project) || !['user','assistant'].includes(m.role) ||
         typeof m.text !== 'string' || !m.text.trim() || m.text.includes('\0') ||
         !Number.isFinite(Date.parse(m.at)) || new Date(m.at).toISOString() !== m.at ||
-        !Number.isSafeInteger(m.position) || m.position < 0 || Buffer.byteLength(JSON.stringify(m)) > 4 * 1024 * 1024) {
+        !Number.isSafeInteger(m.position) || m.position < 0 || oversized(m)) {
       throw new Error('Invalid or oversized message. Check labels, timestamps and the 4 MiB event limit.');
     }
     return put.run(...fields.split(',').map(k => m[k]), Number(local)).changes === 1;

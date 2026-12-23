@@ -55,6 +55,7 @@ aside { background:var(--nav) }
 #filters button .tail { margin-left:auto; font-size:12px }
 #filters button span:not([data-icon]) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 #filters h2 { color:var(--muted); margin:27px 12px 8px; font-size:11px; text-transform:uppercase; letter-spacing:1.2px; font-weight:650 }
+#filter-list h2:first-child { margin-top:0 }
 .project { display:block; width:10px; height:10px; border-radius:3px; margin:0 4px; flex:none }
 .color0 { background:#9575dc }
 .color1 { background:#eda249 }
@@ -171,7 +172,7 @@ dl div:last-child { border:0 }
 .tool:disabled { cursor:default }
 .tool:disabled:hover { background:none }
 :is(#setup,.panel)[aria-busy="true"] { cursor:progress }
-#selection { min-width:0; margin:0; padding:0; border:none }
+#selection,#import-project { min-width:0; margin:0; padding:0; border:none }
 #selection label { display:block; font-size:13px; font-weight:550 }
 #selection small { display:block; margin:6px 0 14px; font-size:12px }
 #selection :is(input,select),.age input {
@@ -294,11 +295,11 @@ dl div:last-child { border:0 }
 #pair-join .field { display:grid; gap:7px; margin:20px 0 12px }
 #bridge-choice { min-width:0; margin:14px 0; padding:0; border:0; display:grid; gap:9px }
 #bridge-choice legend { font-size:13px; margin-bottom:6px; color:var(--muted) }
-.bridge-option { border:1px solid var(--line); border-radius:12px }
-.bridge-option:has(input:checked) { background:var(--tint); border-color:var(--accent) }
-.bridge-option label { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:4px 9px; padding:12px 14px; cursor:pointer }
-.bridge-option [type=radio] { width:16px; height:16px; margin:0; accent-color:var(--brand) }
-.bridge-option small { grid-column:2/-1 }
+.bridge-option,.policy-choice { border:1px solid var(--line); border-radius:12px }
+:is(.bridge-option,.policy-choice):has(input:checked) { background:var(--tint); border-color:var(--accent) }
+.bridge-option label,.policy-choice > label:first-child { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:4px 9px; padding:12px 14px; cursor:pointer }
+.bridge-option [type=radio],.policy-choice [type=radio],#override-project { width:16px; height:16px; margin:0; accent-color:var(--brand) }
+.bridge-option small,.policy-choice small { grid-column:2/-1 }
 .bridge-tag { color:var(--accent); font-weight:600; font-size:12px }
 #worker-field { margin:0 14px 14px 39px }
 #worker { width:100%; border:1px solid var(--line); border-radius:7px; padding:8px 10px; background:var(--bg); font-size:13px }
@@ -321,8 +322,7 @@ dl div:last-child { border:0 }
 .capture-row { padding:12px 0; border-top:1px solid var(--line) }
 .capture-row:last-child { border-bottom:1px solid var(--line) }
 .capture-row small { display:block; font-size:12px; margin-top:6px }
-.capture-row .flow-row { margin:0 0 9px }
-.capture-row .field input:disabled { border-color:transparent; background:var(--soft) }
+.capture-row .flow-row { margin:0 }
 .switch { width:42px; height:24px; border-radius:16px; margin-left:auto; padding:3px; background:var(--muted); flex:none }
 .switch::after { content:""; height:18px; width:18px; background:#fff; border-radius:100%; box-shadow:0 1px 3px #0003 }
 .switch:hover { background:var(--text) }
@@ -421,3 +421,44 @@ dl div:last-child { border:0 }
 #restore-info,#restore-status { font-size:13px; color:var(--accent) }
 #restore-info:empty,#restore-status:empty { display:none }
 #restore-panel .guide { display:inline-block; margin-top:12px }
+
+#setup-exchange,.setup-counts { display:flex; flex-wrap:wrap; align-items:center; gap:2px 16px }
+#setup-exchange { margin-top:12px; font-size:13px; color:var(--muted) }
+.setup-counts { color:var(--text); font-variant-numeric:tabular-nums }
+#setup-guidance:not(:empty) { margin-top:4px }
+#setup-exchange[data-state="offline"] #setup-transfer { color:var(--warn) }
+.setup-options:has(+ #setup-exchange[data-state="offline"]:not([hidden])) .connect-action {
+  color:var(--warn); background:var(--warning-bg); border-color:var(--line)
+}
+.setup-options .connect-action #pair-hint { color:inherit; overflow-wrap:anywhere }
+@media (min-height:500px) {
+  #setup:has(#setup-view:not([hidden])) { scroll-padding-top:88px }
+  #setup-exchange[data-state="ok"]:has(#setup-view:not([hidden])) {
+    position:sticky; top:0; z-index:1; background:var(--bg); padding-block:4px
+  }
+}
+@media (min-width:600px) {
+  .setup-options:has(+ #setup-exchange:not([hidden])) button {
+    grid-template-columns:auto minmax(0,1fr); gap:1px 10px; padding:12px
+  }
+  .setup-options:has(+ #setup-exchange:not([hidden])) [data-icon] { grid-row:1/3; align-self:center; margin:0 }
+}
+
+.project-policy { width:100%; margin:10px 0; padding:9px 10px; border:1px solid var(--line); font-size:13px }
+.project-policy [data-text] { flex:none }
+.project-policy bdi { margin-left:auto; text-align:right; color:var(--accent); overflow-wrap:anywhere }
+.project-policy svg { width:15px; height:15px; color:var(--accent) }
+.project-policy:hover { border-color:var(--accent) }
+.policy-choice { margin-top:10px }
+#policy-field,#policy-unified { margin:0 14px 12px 39px }
+#policy-name { background:var(--bg) }
+#policy-legacy { padding:10px 12px; border-radius:8px; background:var(--soft); color:var(--text) }
+#project-result { padding:9px 12px; border-radius:9px; background:var(--tint); color:var(--accent) }
+.project-result-row { display:flex; flex-wrap:wrap; gap:0 10px; align-items:baseline; font-size:14px; overflow-wrap:anywhere }
+.project-result-row bdi { font-weight:600 }
+.project-override { display:flex; align-items:center; gap:8px; padding:9px 0; font-size:13px; cursor:pointer }
+#override-project { flex:none }
+#review-again { display:block; margin:4px 0 10px; font-size:12px }
+@media (max-width:460px) {
+  #policy-field,#override-field { display:grid; gap:5px }
+}

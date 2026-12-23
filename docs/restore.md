@@ -22,7 +22,7 @@ For a one-computer trial, skip sync and clear **Received only** to include local
 
 The hook reads the local archive when the new session starts. It skips the current session by ID, deleted messages, recognized restoration echoes and sessions with no eligible history. A message arriving later can be retrieved through [read-only MCP](mcp.md) or a new chat.
 
-**Choose labels carefully.** Auto-capture groups all projects for an enabled tool under one label. For a single repository, use a reviewed import or [project-specific capture hooks](capture.md#capture-new-messages-automatically). Hecue masks some secrets and marks excerpts as untrusted. Review sensitive material yourself. Old instructions can still influence a model.
+**Choose labels carefully.** In the current checkout, [Combined view](capture.md#project-grouping) includes older and received conversations with their original labels. Auto-restore and MCP project filters still match the stored labels. If you give several repositories one label, any of them can supply the next excerpt. For private work, use a dedicated label and review the preview. Hecue masks some secrets and marks excerpts as untrusted. Old instructions can still influence a model.
 
 ## Desktop setup and removal
 

@@ -12,6 +12,8 @@
 
 Hecue syncs conversations across **Codex, Claude Code and Cursor**. Search your history offline or enable [Auto-restore](docs/restore.md) to give a new chat recent project context. Your files, running tasks and native chat lists stay where they are.
 
+**Sync directly over your LAN.** On a trusted home or office network, choose **Same network**. The two computers exchange encrypted messages directly, even without Internet access. Hecue never switches a LAN pairing to a cloud service.
+
 **Local SQLite** · **Encrypted sync** · **No Hecue account** · **[MIT](LICENSE)**
 
 ## Connect two computers without a terminal
@@ -20,7 +22,7 @@ Hecue syncs conversations across **Codex, Claude Code and Cursor**. Search your 
 
 Check the [signing status and checksums](https://github.com/minhechen/hecue/releases/tag/v0.3.3) before opening the app. Your OS may block unsigned builds.
 
-Extract the ZIP and open Hecue on both computers. On the first, choose a conversation, set a project name like `Orbit`, preview it and import it. Choose **Connect a computer**. The second computer can scan a code directly from the welcome screen.
+Extract the ZIP and open Hecue on both computers. In v0.3.3, choose a conversation on the first computer, set a project name like `Orbit`, preview it and import it. Choose **Connect a computer**. The second computer can scan a code directly from the welcome screen.
 
 | Where are your computers? | On the first computer | On the second computer |
 | --- | --- | --- |
@@ -28,14 +30,14 @@ Extract the ZIP and open Hecue on both computers. On the first, choose a convers
 | Different networks, both online | **Different networks** → choose a bridge → show a code | **Scan or enter a code** → choose the same bridge |
 | Online at different times | **Use a synced folder** → create an exchange → copy the setup key | Copy the key privately → **Paste key and choose folder** |
 
-**Across networks**, keep both computers online and choose the same bridge. Hecue never switches bridges automatically.
+**Across networks**, keep both computers online and choose the same bridge. It forwards end-to-end encrypted traffic and can see IP addresses, connection times and traffic sizes. A **synced folder** lets the computers connect at different times by storing encrypted files with your drive provider. [Compare what each service can see](SECURITY.md#desktop-and-direct-pairing).
 
 - **Your own bridge** (recommended) gives you control over settings and quota. [Review the template](https://github.com/minhechen/hecue/tree/main/bridge), [deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/minhechen/hecue/tree/main/bridge) and paste the same Workers hostname on both computers.
 - **Free Hecue bridge** is built into the official 0.3.3 downloads. Select it on both computers to skip entering an address. Sync may pause if the shared daily quota runs out.
 
 If either network blocks `workers.dev`, a self-hosted Worker on that domain may also be unreachable. Use a trusted LAN or a synced folder instead.
 
-**For live pairing**, scan the QR, choose a screenshot or type the 12 characters. Confirm on both screens only if all six digits match. Live pairing shares both archives, including future messages and deletions.
+**For live pairing**, scan the QR, choose a screenshot or type the 12 characters. Confirm on both screens only if all six digits match. Pairing syncs saved Hecue messages and deletions across all projects. To add older chats, preview and import them on either computer. [Connected but missing a conversation?](docs/sync.md#connected-but-missing-a-conversation)
 
 **For a synced folder**, choose the same private folder in a drive service you already use. Each computer uploads its own imports and captures. Deletions sync both ways. Keep the setup key private.
 
@@ -49,7 +51,7 @@ Check **Sync → Start Hecue at login** on each computer to keep syncing in the 
 2. Click **Choose folder and enable**. Pick the exact folder where you start Claude Code. Review and approve the startup hook in your local client settings.
 3. Restart Claude Code, approve the hook if prompted and start a **new chat** in that folder. Ask your follow-up. The same setup works with supported versions of Codex and Cursor.
 
-Auto-restore is off by default. Each new chat can receive up to six messages from the newest matching conversation in the last seven days. Your model provider may receive those excerpts. **Auto-capture** groups new messages from all projects in an enabled tool under one label. For a single repository, import reviewed chats under a separate label. [Try a harmless example, check client limits or disable a rule](docs/restore.md).
+Auto-restore is off by default. Each new chat can receive up to six messages from the newest matching conversation in the last seven days. Your model provider may receive those excerpts. Conversations from different repositories can share a label, so check the preview. [Try a harmless example, check client limits or disable a rule](docs/restore.md).
 
 ## Use the browser and CLI instead
 
@@ -64,6 +66,12 @@ npx --yes github:minhechen/hecue#v0.3.3 setup
 3. Click **Import into Hecue** to save the supported messages locally. Search a phrase or copy the conversation into another tool.
 
 Keep the terminal open and the setup link private. Press Ctrl+C to stop. No account, API key or sync configuration is needed for local search. [Troubleshoot missing files](docs/capture.md) or [set up a second computer](docs/sync.md).
+
+### Project grouping in the current source checkout
+
+Run `npm run setup` from the current source to try [Project grouping](docs/capture.md#project-grouping). The v0.3.3 downloads above predate this feature. Preview a file without typing a project name. Hecue detects each conversation’s Git repository, then tries the folder name and finally `Personal`. To override the suggestion for one import, enter a name and preview again.
+
+Prefer a single list? Choose **Use one project for all chats** for future imports and Auto-capture on this computer. **Combined view** includes earlier and received chats with their saved labels. Auto-restore and MCP project filters still use those labels. Grouping leaves sync scope and capture switches unchanged.
 
 ## Try it without installing anything
 
@@ -139,7 +147,7 @@ hecue search "offline search" --project Orbit
 hecue serve
 ```
 
-Replace the sample path with a reviewed file. A dry run parses it in memory and reports a count. Import adds records to a persistent local archive. The read-only dashboard (`hecue serve`) and management page (`hecue setup`) listen on loopback and show **all projects in that store**. Use `--home DIR` or `HECUE_HOME` to keep separate archives.
+Replace the sample path with a reviewed file. A dry run parses it in memory and reports a count. In the current checkout, `import` and `hook` follow local project grouping unless you pass `--project`. The read-only dashboard (`hecue serve`) and management page (`hecue setup`) listen on loopback and show **all projects in that store**. Use `--home DIR` or `HECUE_HOME` to keep separate archives.
 
 | Client | Import | Automatic capture |
 | --- | --- | --- |
@@ -186,7 +194,7 @@ MCP lets the assistant look up older decisions on demand. [Auto-restore](docs/re
 ## What stays private
 
 - The local database at `~/.hecue/history.sqlite` contains **readable text**. Use disk encryption. Keep it outside Git and shared folders.
-- Sync sends locally captured messages from all projects in that archive. Deleting an original chat leaves its archive copy intact. Use a separate store and exchange for each trust boundary.
+- Sync covers all projects in that archive. Deleting an original chat leaves its archive copy intact. Use a separate store and exchange for each trust boundary.
 - A best-effort filter masks some common secrets. Review what you import. A client may send retrieved context to its model provider.
 - The archive stores visible text. Attachments, running tasks, native sidebar state and model internals are outside its scope.
 

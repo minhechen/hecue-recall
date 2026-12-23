@@ -1,5 +1,5 @@
 // Only loaded by --hecue-smoke in a hidden window using a newly created home.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { openStore } from '../src/store.mjs';
@@ -39,8 +39,16 @@ export const login = {
 export function prepare(home) {
   const dir = join(home, '.codex', 'sessions', '2026', '12', '16');
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'rollout-desktop.jsonl'), JSON.stringify({
+  const thread = '01810000-1111-7333-8444-555555555555';
+  const main = join(dir, 'rollout-desktop-' + thread + '.jsonl');
+  writeFileSync(main, JSON.stringify({
+    type:'session_meta', payload:{ id:thread, cwd:'/demo/renamed-clone', git:{ repository_url:'git@github.com:Example/Trails.git' } },
+  }) + '\n' + JSON.stringify({
     type: 'event_msg', payload: { type: 'user_message', message: 'Hecue desktop smoke' },
+  }));
+  utimesSync(main, 1000, 1000);
+  writeFileSync(join(dir, 'rollout-child.jsonl'), JSON.stringify({
+    type:'session_meta', payload:{ source:{ subagent:{} }, parent_thread_id:thread },
   }));
 }
 
@@ -54,8 +62,10 @@ async function until(ready) {
 
 // Run inside the hidden, sandboxed renderer with a generated invitation.
 async function scanFixture(qr) {
-  document.querySelector('#quick-actions .connect-action').click();
-  document.querySelector('#join-pair').click();
+  if (document.querySelector('#setup').hidden) {
+    document.querySelector('#quick-actions .connect-action').click();
+    document.querySelector('#join-pair').click();
+  } else document.querySelector('#quick-join').click();
   const image = new Image();
   image.src = qr;
   await image.decode();
@@ -96,14 +106,35 @@ export async function check(win, store, home, startup, reopen) {
   await until(() => run("document.querySelector('#pair-dialog').open && document.querySelector('#pair-steps').checkVisibility() && document.querySelector('#choose-image').checkVisibility()"));
   await run("document.querySelector('#close-pair').click()");
   await until(() => run("!document.querySelector('#pair-dialog').open"));
-  mark('preview');
-  await run("document.querySelector('#preview-file').click()");
-  await until(() => run("!document.querySelector('#import-file').hidden"));
-  mark('import');
-  await run("document.querySelector('#import-file').click()");
-  await until(() => store.sessions({ q: 'desktop' }).total === 1);
+  async function importChat() {
+    mark('subagent preview');
+    await run("document.querySelector('#preview-file').click()");
+    await until(() => run("document.querySelector('#select-parent').checkVisibility()"));
+    await run("document.querySelector('#select-parent').click()");
+    if (!await run("document.querySelector('#preview-file').checkVisibility() && document.querySelector('#import-file').hidden")) {
+      throw new Error('Selecting a parent must require its own preview');
+    }
+    mark('preview');
+    await run("document.querySelector('#preview-file').click()");
+    await until(() => run("!document.querySelector('#import-file').hidden && document.querySelector('#preview-project').textContent === 'example/trails'"));
+    if (await run("document.querySelector('#project-name').checkVisibility()")) throw new Error('Unexpected manual project field');
+    mark('project override');
+    await run("document.querySelector('#override-project').click()");
+    if (!await run("document.querySelector('#project-name').checkVisibility() && document.querySelector('#import-file').hidden")) {
+      throw new Error('Overriding a project must require another preview');
+    }
+    await run("document.querySelector('#project-name').value = 'One import'; document.querySelector('#preview-file').click()");
+    await until(() => run("document.querySelector('#preview-project').textContent === 'One import'"));
+    await run("document.querySelector('#override-project').click(); document.querySelector('#preview-file').click()");
+    await until(() => run("document.querySelector('#preview-project').textContent === 'example/trails'"));
+    mark('import');
+    await run("document.querySelector('#import-file').click()");
+    await until(() => store.sessions({ q:'desktop', project:'example/trails' }).total === 1);
+    await until(() => run("!document.querySelector('#quick-actions').hidden"));
+  }
+  // Cover both orders, including a successful first exchange of empty archives.
+  if (testBridge) await importChat();
   mark('QR pairing');
-  await until(() => run("!document.querySelector('#quick-actions').hidden"));
   const other = openStore(':memory:');
   const peer = createPairing(other, pairing);
   try {
@@ -136,13 +167,29 @@ export async function check(win, store, home, startup, reopen) {
     await peer.action('confirm', { verification });
     await run("document.querySelector('#confirm-pair').click()");
     await until(() => peer.status().state === 'connected' && peer.status().lastSync && store.status().lastSync);
-    if (other.sessions({ q: 'desktop' }).total !== 1) throw new Error('Missing synced fixture');
+    if (!testBridge) {
+      mark('empty archive');
+      await until(() => run("document.querySelector('#pair-empty').checkVisibility()"));
+      await run("document.querySelector('#finish-pair').click()");
+      await until(() => run("document.querySelector('#setup-exchange').checkVisibility() && document.querySelector('#setup-exchange').dataset.state === 'ok' && document.querySelector('#setup-guidance').textContent.length > 0"));
+      if (store.status().messages || other.status().messages) throw new Error('Pairing imported a transcript');
+      await importChat();
+    }
+    await until(() => other.sessions({ q:'desktop', project:'example/trails' }).total === 1);
     if (testBridge) {
       mark('Linked bridge');
       await until(() => run("!document.querySelector('#pair-linked').hidden && !document.querySelector('#link-bridge').hidden"));
       const host = await run("document.querySelector('#link-bridge bdi').textContent");
       if (host !== new URL(freeBridge).host) throw new Error('Incorrect linked bridge');
+      await run("document.querySelector('#finish-pair').click()");
     }
+    mark('combined project');
+    await run("document.querySelector('#quick-actions .capture-action').click(); document.querySelector('#capture-policy').click()");
+    await until(() => run("document.querySelector('#project-dialog').open && document.querySelector('#policy-auto').checked"));
+    await run("document.querySelector('#policy-custom').click(); document.querySelector('#policy-name').value = 'Notebook'; document.querySelector('#save-policy').click()");
+    await until(() => run("!document.querySelector('#project-dialog').open && document.querySelector('#capture-policy-current').textContent === 'Notebook'"));
+    await run("document.querySelector('#capture-dialog .primary.dismiss').click()");
+    await until(() => run("document.querySelector('#combined-project')?.textContent.includes('Notebook')"));
     mark('background sync');
     if (!startup(true).enabled) throw new Error('Failed to enable mock login');
     win.destroy();
@@ -152,6 +199,7 @@ export async function check(win, store, home, startup, reopen) {
     mark('reopen');
     win = await reopen();
     await until(() => run("document.querySelectorAll('.start-at-login:enabled:checked').length === 2"));
+    await until(() => run("document.querySelector('#combined-project .tail')?.textContent === '2' && document.querySelector('#combined-project').textContent.includes('Notebook')"));
     mark('new arrival');
     await until(() => run("document.querySelector('#sync-live').checkVisibility() && document.querySelector('#latest-received').checkVisibility()"));
     await run("document.querySelector('#latest-received').click()");

@@ -82,6 +82,16 @@
             <small class="hint" id="capture-hint" data-text="captureHint"></small>
           </button>
         </div>
+        <div id="setup-exchange" hidden>
+          <div role="status" aria-atomic="true">
+            <div class="setup-counts">
+              <strong id="setup-local"></strong>
+              <span id="setup-transfer"></span>
+            </div>
+            <p id="setup-guidance"></p>
+          </div>
+          <button class="quiet" id="setup-view" data-text="viewConversations" hidden></button>
+        </div>
         <div class="setup-card">
           <div class="flow-row">
             <strong data-text="localTools"></strong>
@@ -93,11 +103,22 @@
           <fieldset id="selection" hidden>
             <label><span data-text="file"></span><select id="file"></select></label>
             <small id="file-info" class="hint"></small>
-            <label><span data-text="projectLabel"></span>
-              <input id="project-name" type="text" maxlength="128" value="Personal" autocomplete="off" list="project-suggestions" required>
+          </fieldset>
+          <button class="project-policy" id="setup-policy" aria-haspopup="dialog" hidden>
+            <span data-text="projectGrouping"></span><bdi id="setup-policy-current"></bdi><span data-icon="next"></span>
+          </button>
+          <fieldset id="import-project" hidden>
+            <div id="project-result" role="status" aria-atomic="true" hidden>
+              <div class="project-result-row"><strong id="preview-project" dir="auto"></strong><span class="hint" id="preview-basis"></span></div>
+              <div id="preview-extra"></div>
+            </div>
+            <label class="project-override"><input type="checkbox" id="override-project" autocomplete="off"><span data-text="overrideProject"></span></label>
+            <label class="field" id="override-field" hidden>
+              <span data-text="projectLabel"></span>
+              <input id="project-name" type="text" maxlength="128" autocomplete="off" list="project-suggestions">
             </label>
             <datalist id="project-suggestions"></datalist>
-            <small class="hint" data-text="projectHint"></small>
+            <small id="review-again" class="hint" data-text="reviewAgain" hidden></small>
           </fieldset>
           <div id="preview" hidden>
             <strong id="preview-count" role="status"></strong>
@@ -105,7 +126,9 @@
             <p class="hint" data-text="importWarning"></p>
           </div>
           <p id="setup-error" role="alert" hidden></p>
+          <p id="child-notice" class="hint" role="status" hidden></p>
           <div class="flow-row" id="import-actions" hidden>
+            <button class="primary" id="select-parent" data-text="selectParent" hidden></button>
             <button class="primary" id="preview-file" data-text="previewFile"></button>
             <button class="primary" id="import-file" data-text="importFile" hidden></button>
           </div>
@@ -149,6 +172,36 @@
     </section>
     <section id="detail" data-label="transcript" tabindex="-1"></section>
   </main>
+  <dialog id="project-dialog" class="panel" aria-labelledby="policy-title">
+    <div class="dialog-head">
+      <h2 id="policy-title" data-text="projectGrouping"></h2>
+      <button class="icon-button dismiss" data-icon="close" data-label="close"></button>
+    </div>
+    <p data-text="policyScope"></p>
+    <div class="policy-choice">
+      <label>
+        <input type="radio" name="policy" id="policy-auto" autocomplete="off">
+        <strong data-text="projectAuto"></strong>
+        <small class="hint" data-text="policyDetect"></small>
+      </label>
+    </div>
+    <div class="policy-choice">
+      <label>
+        <input type="radio" name="policy" id="policy-custom" autocomplete="off">
+        <strong data-text="projectCustom"></strong>
+      </label>
+      <label class="field" id="policy-field" hidden>
+        <span data-text="projectLabel"></span>
+        <input id="policy-name" maxlength="128" autocomplete="off" list="policy-suggestions">
+      </label>
+      <p class="hint" id="policy-unified" data-text="policyUnified" hidden></p>
+      <datalist id="policy-suggestions"></datalist>
+    </div>
+    <p id="policy-legacy" class="hint" data-text="policyLegacy" hidden></p>
+    <p class="hint" data-text="policyHistory"></p>
+    <p id="policy-error" role="alert" hidden></p>
+    <button class="primary" id="save-policy" data-text="savePolicy"></button>
+  </dialog>
   <dialog id="capture-dialog" class="panel" aria-labelledby="capture-title">
     <div class="dialog-head">
       <h2 id="capture-title" data-text="autoCapture"></h2>
@@ -156,7 +209,9 @@
     </div>
     <p data-text="captureIntro"></p>
     <p class="hint" data-text="capturePrivacy"></p>
-    <datalist id="capture-projects"></datalist>
+    <button class="project-policy" id="capture-policy" aria-haspopup="dialog" hidden>
+      <span data-text="projectGrouping"></span><bdi id="capture-policy-current"></bdi><span data-icon="next"></span>
+    </button>
     <div id="capture-tools"></div>
     <p id="capture-error" role="alert" hidden></p>
     <p id="capture-status" role="status"></p>

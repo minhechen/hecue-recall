@@ -92,6 +92,68 @@ test('partial lines, hidden Codex context and split visible copies do not leak o
   assert.deepEqual(store.outbound().map(m => m.text), ['next']);
 });
 
+test('large Codex chats cross the scan budget without backfill, starvation or rewrite leaks', t => {
+  const { store, manager, write } = fixture(t);
+  const capture = manager();
+  const main = write(codex + 'main.jsonl', json({ type:'session_meta', payload:{ id:'large' } }));
+  const tool = json({ type:'response_item', payload:{ type:'function_call_output', output:'x'.repeat(512 * 1024) } });
+  for (let i = 0; i < 68; i++) appendFileSync(main, tool);
+  const old = prompt('pre-existing');
+  appendFileSync(main, old.slice(0, -3));
+  const small = write(codex + 'small.jsonl', prompt('previous'));
+  capture.enable({ source:'codex', project });
+  appendFileSync(small, prompt('small'));
+  utimesSync(small, 2000, 2000);
+  appendFileSync(main, old.slice(-3) + prompt('large'));
+  assert.equal(capture.scan().rules[0].captured, 1);
+  appendFileSync(main, prompt('next'));
+  assert.equal(capture.scan().rules[0].captured, 2);
+  assert.equal(store.sessions({q:'small'}).total, 1);
+  assert.equal(capture.scan().rules[0].captured, 3);
+  assert.deepEqual(store.outbound().map(m => m.text).sort(), ['large','next','small']);
+  writeFileSync(main, prompt('rewritten'));
+  for (let i = 0; i < 69; i++) appendFileSync(main, tool);
+  appendFileSync(main, prompt('not an append'));
+  assert.equal(capture.scan().rules[0].captured, 3);
+  appendFileSync(main, prompt('after rewrite'));
+  assert.equal(capture.scan().rules[0].captured, 4);
+  assert.equal(store.sessions({ q:'rewritten' }).total, 0);
+});
+
+test('over-limit Codex records fail closed without hiding healthy files', t => {
+  const { store, manager, write } = fixture(t);
+  const capture = manager();
+  const main = write(codex + 'main.jsonl', '');
+  const other = write(codex + 'other.jsonl', '');
+  capture.enable({ source:'codex', project });
+  truncateSync(main, 32 * 1024 * 1024 + 1);
+  appendFileSync(main, '\n' + prompt('untrusted'));
+  appendFileSync(other, prompt('healthy'));
+  utimesSync(other, 2000, 2000);
+  for (let i = 0; i < 3; i++) assert.equal(capture.scan().rules[0].error, 'limit');
+  assert.deepEqual(store.outbound().map(m => m.text), ['healthy']);
+});
+
+test('one oversized sync event is reported without blocking earlier or future messages', t => {
+  const { home, store, manager, write } = fixture(t);
+  const capture = manager();
+  const file = write(codex + 'mixed.jsonl', prompt('before enabling'));
+  capture.enable({ source:'codex', project });
+  // Two MiB of quote characters become four MiB when JSON encoded.
+  appendFileSync(file, prompt('first') + prompt('"'.repeat(2 * 1024 * 1024)) + prompt('second'));
+  const [rule] = capture.scan().rules;
+  assert.deepEqual([rule.oversized, rule.captured, rule.error], [1, 2, null]);
+  appendFileSync(file, prompt('later'));
+  const [next] = capture.scan().rules;
+  assert.deepEqual([next.oversized, next.captured], [1, 3]);
+  const setup = createSetup(store, { home });
+  const { id } = setup.discover().sources[0].files[0];
+  const review = setup.preview({ id, project });
+  assert.deepEqual([review.messages, review.oversized, review.sample], [4, 1, 'before enabling']);
+  assert.equal(setup.importFile({ id, project, previewId:review.previewId }).imported, 1);
+  assert.equal(store.status().messages, 4);
+});
+
 test('new files and appends while closed are picked up after reopening the same archive', t => {
   const { archive, store, manager, write } = fixture(t);
   const capture = manager();

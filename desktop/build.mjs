@@ -8,6 +8,7 @@ import { Resvg } from '@resvg/resvg-js';
 import manifest from '../package.json' with { type: 'json' };
 import tools from './package.json' with { type: 'json' };
 import checksums from 'electron/checksums.json' with { type: 'json' };
+import languages from '../locales/languages.json' with { type: 'json' };
 import { bundleId, finishMac, macSigning } from './sign-mac.mjs';
 
 const { values: { arch, platform } } = parseArgs({ options: {
@@ -85,6 +86,8 @@ try {
   copyRuntime('src');
   copyRuntime('web');
   for (const file of [
+    'locales/languages.json',
+    ...Object.keys(languages).flatMap(lang => ['locales/app/'+lang+'.json','locales/desktop/'+lang+'.json']),
     'scripts/viewer.mjs', 'desktop/main.mjs', 'desktop/check.mjs', 'desktop/login.mjs',
     'desktop/startup.cjs', 'desktop/drive.mjs', 'desktop/drive-ui.cjs',
     'desktop/restore.mjs', 'desktop/restore-ui.cjs', 'LICENSE',

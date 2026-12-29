@@ -153,7 +153,7 @@ test('CLI preview, scoped confirmation and reimport preserve source files and pr
   const text = '**User**\nhello archive\n---\n**Cursor**\nhello again';
   writeFileSync(file,text);
   const cli = fileURLToPath(new URL('../src/cli.mjs',import.meta.url));
-  const run = (...args) => execFileSync(process.execPath,[cli,...args,'--home',join(root,'A')],{
+  const run = (...args) => execFileSync(process.execPath,[cli, '--lang', 'en', ...args,'--home',join(root,'A')],{
     encoding:'utf8',stdio:['ignore','pipe','pipe'],
   });
   const load = () => run('import','cursor',file,'--project','Atlas');

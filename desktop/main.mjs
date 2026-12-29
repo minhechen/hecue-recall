@@ -9,6 +9,7 @@ import { join, resolve } from 'node:path';
 import { openStore, openRestoreReader } from '../src/store.mjs';
 import { readHook, readHookFd } from '../src/restore-command.mjs';
 import { attachRestore, sessionResponse } from './restore.mjs';
+import { languages, translator } from '../src/i18n.mjs';
 import { createDashboard } from '../src/server.mjs';
 import { attachStartup, loginSettings } from './login.mjs';
 import { attachDrive, createDrive } from './drive.mjs';
@@ -34,24 +35,44 @@ let main, demo, server, store, timer, tray, drive;
 let requested = false;
 let reveal = () => { requested = true; };
 
+function nativeText() {
+  return translator('desktop',store?.setting('uiLanguage') || app.getLocale());
+}
+
+function refreshMenus() {
+  const t = nativeText();
+  if (tray && !smoke) tray.setContextMenu(trayMenu());
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    ...(mac ? [{ role: 'appMenu' }] : []),
+    { role: 'editMenu' },
+    { label: t('view'),
+      submenu: [{ role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }] },
+    { role: 'windowMenu' },
+  ]));
+}
+
+function trayMenu() {
+  const t = nativeText();
+  return Menu.buildFromTemplate([
+    { label:t('open'), click:reveal },
+    { type:'separator' },
+    { label:t('quit'), click:() => app.quit() },
+  ]);
+}
+
 function createTray() {
-  const zh = app.getLocale().startsWith('zh');
   const image = nativeImage.createFromPath(join(import.meta.dirname, 'tray.png'));
   if (image.isEmpty()) throw new Error('Missing tray icon');
   if (smoke) return { destroy() {} };
-  const menu = Menu.buildFromTemplate([
-    { label: zh ? '打开 Hecue' : 'Open Hecue', click: reveal },
-    { type: 'separator' },
-    { label: zh ? '退出 Hecue' : 'Quit Hecue', click: () => app.quit() },
-  ]);
   const icon = new Tray(image.resize({ width: mac ? 18 : 24 }));
   icon.setToolTip('Hecue');
-  icon.setContextMenu(menu);
+  icon.setContextMenu(trayMenu());
   if (!mac) icon.on('click', reveal);
   return icon;
 }
 
-function windowFor(origin, samples = false, startup) {
+function windowFor(origin, samplePage, startup) {
+  const samples = Boolean(samplePage);
   // No persistent cookies, session storage, cached API data or setup links.
   const isolated = session.fromPartition(samples ? 'samples' : 'dashboard', { cache: false });
   const win = new BrowserWindow({
@@ -64,7 +85,7 @@ function windowFor(origin, samples = false, startup) {
       backgroundThrottling: !smoke,
     },
   });
-  const page = origin + (samples ? '/demo' : '/');
+  const page = samplePage || origin + '/';
   const trusted = (contents, details) => contents === win.webContents &&
     details.isMainFrame && details.requestingUrl === page && contents.getURL() === page;
   isolated.setPermissionCheckHandler((contents, permission, requestingOrigin, details) =>
@@ -94,9 +115,9 @@ function windowFor(origin, samples = false, startup) {
   contents.on('will-redirect', event => event.preventDefault());
   contents.on('will-attach-webview', event => event.preventDefault());
   contents.setWindowOpenHandler(({ url }) => {
-    if (!samples && url === origin + '/demo') {
+    if (!samples && Object.keys(languages).some(code => url === origin + '/demo?lang=' + code)) {
       if (!demo) {
-        demo = windowFor(origin, true);
+        demo = windowFor(origin, url);
         demo.on('closed', () => { demo = null; });
         demo.loadURL(url).catch(() => demo?.close());
       } else {
@@ -123,7 +144,7 @@ async function start() {
   }, 3600000).unref();
   const token = randomBytes(32).toString('base64url');
   server = createDashboard(store, {
-    token, home, customHome: Boolean(custom), pairing: smoke ? test.pairing : undefined,
+    token, home, desktop:true, onLanguageChange:refreshMenus, customHome: Boolean(custom), pairing: smoke ? test.pairing : undefined,
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -135,13 +156,7 @@ async function start() {
   if (canInstall) session.fromPartition('dashboard').registerPreloadScript({
     type:'frame',filePath:join(import.meta.dirname,'restore-ui.cjs'),
   });
-  Menu.setApplicationMenu(Menu.buildFromTemplate([
-    ...(mac ? [{ role: 'appMenu' }] : []),
-    { role: 'editMenu' },
-    { label: app.getLocale().startsWith('zh') ? '显示' : 'View',
-      submenu: [{ role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }] },
-    { role: 'windowMenu' },
-  ]));
+  refreshMenus();
   // A login item cannot depend on a shell's HECUE_HOME. Only offer the
   // option for the default archive in packaged builds.
   const settings = !custom && app.isPackaged && loginSettings(test ? test.login : app);
@@ -169,7 +184,7 @@ async function start() {
       main.focus();
       return;
     }
-    main = windowFor(origin, false, settings && startup);
+    main = windowFor(origin, null, settings && startup);
     main.on('closed', () => {
       main = null;
       demo?.close();
@@ -188,9 +203,7 @@ async function start() {
 }
 
 function fail() {
-  if (!smoke) dialog.showErrorBox('Hecue', app.getLocale().startsWith('zh')
-    ? '无法打开本地档案。请检查用户目录是否可写，并重新启动 Hecue。'
-    : 'Could not open your local archive. Check that your home folder is writable and restart Hecue.');
+  if (!smoke) dialog.showErrorBox('Hecue',nativeText()('archiveError'));
   app.exit(1);
 }
 

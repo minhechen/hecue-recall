@@ -4,7 +4,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const cli = fileURLToPath(new URL('../src/cli.mjs', import.meta.url));
-const run = (...args) => execFileSync(process.execPath, [cli, ...args, '--demo', '--json'], {
+const run = (...args) => execFileSync(process.execPath, [cli, '--lang', 'en', ...args, '--demo', '--json'], {
   encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
 });
 const search = (...args) => JSON.parse(run('search', ...args));

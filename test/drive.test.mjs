@@ -213,10 +213,11 @@ test('folder and clipboard permissions stay within an explicit visible desktop a
       showMessageBox: async () => ({ response: Number(confirm) }),
     },
   });
-  const request = action => handle({ senderFrame: mainFrame }, action, false);
+  const request = action => handle({ senderFrame: mainFrame }, action, 'en');
   await request('join');
   visible = true;
-  await handle({ senderFrame: {} }, 'join', false);
+  await handle({ senderFrame: {} }, 'join', 'en');
+  await handle({ senderFrame: mainFrame }, 'join', '../../xx');
   assert.equal(reads, 0);
   await request('create');
   assert.deepEqual(readdirSync(path), []);

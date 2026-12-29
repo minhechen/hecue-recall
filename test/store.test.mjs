@@ -83,7 +83,7 @@ test('CLI directory import, preview, recall and show remain local to the selecte
   t.after(() => rmSync(folder, {recursive:true, force:true}));
   const home = join(folder,'device');
   const cli = fileURLToPath(new URL('../src/cli.mjs',import.meta.url));
-  const run = (...args) => execFileSync(process.execPath,[cli,...args,'--home',home],{encoding:'utf8'});
+  const run = (...args) => execFileSync(process.execPath,[cli, '--lang', 'en', ...args,'--home',home],{encoding:'utf8'});
   writeFileSync(join(folder,'a.md'),'**User**\n测试 FTS5\n---\n**Cursor**\n用 trigram');
   const command = ['import','cursor',folder,'--project','Notes'];
   assert.match(run(...command,'--dry-run'), /2 messages/);
@@ -101,7 +101,7 @@ test('CLI refuses misleading scope flags and a database inside the exchange', t 
   t.after(() => rmSync(folder, {recursive:true, force:true}));
   const cli = fileURLToPath(new URL('../src/cli.mjs',import.meta.url));
   const home = join(folder, 'nested');
-  const run = (...args) => execFileSync(process.execPath, [cli,'--home',home,...args], {
+  const run = (...args) => execFileSync(process.execPath, [cli, '--lang', 'en', '--home',home,...args], {
     stdio: ['pipe','pipe','pipe'], encoding:'utf8', timeout:5000
   });
   assert.throws(() => run('serve','--project','Foo'),/does not apply/);

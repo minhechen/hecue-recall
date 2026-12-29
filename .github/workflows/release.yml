@@ -4,7 +4,7 @@ on:
   push:
     tags: ['v*.*.*']
     branches: [main, 'codex/release-*']
-    paths: ['desktop/**', 'src/**', 'web/**', 'scripts/viewer.mjs', 'package.json', '.github/workflows/release.yml']
+    paths: ['desktop/**', 'src/**', 'web/**', 'locales/**', 'scripts/viewer.mjs', 'package.json', '.github/workflows/release.yml']
 
 permissions:
   contents: read

@@ -258,7 +258,7 @@ export function openStore(path = ':memory:') {
     if (!['message','thread'].includes(match)) throw new Error('Invalid search mode');
     if (typeof q !== 'string' || q.length > 512 || q.includes('\0')) throw new Error('Invalid query');
     const terms = [...new Set(q.trim().split(/\s+/).filter(Boolean))];
-    if (terms.length > 24) throw new Error('Maximum 24 search terms');
+    if (terms.length > 24) throw Object.assign(new Error('Maximum 24 search terms'),{code:'SEARCH_TERM_LIMIT'});
     const across = match === 'thread' && terms.length > 1;
     const filters = [];
     const args = {

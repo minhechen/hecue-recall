@@ -4,7 +4,8 @@ import '../scripts/build-demo.mjs';
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { home } from './home.mjs';
+import { home, route } from './home.mjs';
+import { languages } from '../src/i18n.mjs';
 
 const root = path => new URL('../' + path, import.meta.url);
 const site = path => root('dist/site/' + path);
@@ -22,7 +23,7 @@ const replay = output.trim().split(/\r?\n\r?\n/).slice(1,3).map(block => {
   return {call: escape(call), rows};
 });
 if (replay[0]?.rows.length !== 1 || replay[1]?.rows.length !== 2) throw new Error('Unexpected sync results');
-for (const folder of ['demo', 'zh']) mkdirSync(site(folder), {recursive: true});
+mkdirSync(site('demo'), {recursive: true});
 for (const file of ['devices.svg','home.css','tour.js']) copyFileSync(root('site/' + file), site(file));
 copyFileSync(root('web/icon.svg'), site('icon.svg'));
 // Shared search links all get the same public preview, independent of the query.
@@ -36,9 +37,12 @@ const viewer = readFileSync(root('dist/index.html'), 'utf8').replace('</head>', 
   <meta name="twitter:card" content="summary_large_image">
 </head>`);
 writeFileSync(site('demo/index.html'), viewer);
-for (const zh of [false,true]) {
-  const name = zh ? 'hecue-zh.png' : 'hecue.png';
+for (const name of ['hecue.png','hecue-zh.png']) {
   copyFileSync(root('docs/' + name), site(name));
-  writeFileSync(site(zh ? 'zh/index.html' : 'index.html'), home(zh, version, replay));
 }
-console.log('Built English and Chinese pages with verified demo-sync output.');
+for (const language of Object.keys(languages)) {
+  const path = route(language);
+  mkdirSync(site(path), {recursive:true});
+  writeFileSync(site(path + 'index.html'),home(language,version,replay));
+}
+console.log('Built ' + Object.keys(languages).length + ' localized pages with verified demo-sync output.');

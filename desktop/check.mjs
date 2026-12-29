@@ -5,6 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { eventFor, openStore } from '../src/store.mjs';
 import { createPairing } from '../src/pairing.mjs';
 import { enableRestore } from './restore.mjs';
+import { languages } from '../src/i18n.mjs';
 
 // Exercise the bundled bridge UI without ever dialing its displayed hostname.
 const testBridge = process.env.HECUE_TEST_BRIDGE;
@@ -100,6 +101,30 @@ export async function check(win, store, home, startup, reopen) {
   mark('startup preload');
   await until(() => run("document.querySelectorAll('.start-at-login:enabled:not(:checked)').length === 2"));
   await until(() => run("document.querySelectorAll('.open-drive').length === 2 && !document.querySelector('#drive-dialog').open"));
+  mark('language picker');
+  const initial = await run('document.documentElement.lang');
+  for (const code of Object.keys(languages)) {
+    await run(`document.querySelector('#language').click();
+      document.querySelector('#language-list [lang="${code}"]').click()`);
+    await until(() => run("!document.querySelector('#language').disabled"));
+    const matches = await run(`(() => {
+      const code = document.documentElement.lang;
+      const data = JSON.parse(document.getElementById('hecue-languages').textContent);
+      const count = document.querySelector('#filter-list .tail');
+      const label = count.previousElementSibling;
+      return document.getElementById('preview-file').textContent === data.app[code].previewFile &&
+        count.scrollWidth <= count.clientWidth && label.scrollWidth <= label.clientWidth &&
+        document.getElementById('search').placeholder === data.app[code].search &&
+        document.querySelector('.open-drive').textContent === data.desktop[code].driveTitle &&
+        document.querySelector('.start-at-login').parentElement.textContent === data.desktop[code].startupLabel &&
+        !document.querySelector('#languages').open && code;
+    })()`);
+    if (matches !== code || store.setting('uiLanguage') !== code) throw new Error('Language did not update');
+  }
+  const savedLanguage = initial === 'ja' ? 'de' : 'ja';
+  await run(`document.querySelector('#language').click();
+    document.querySelector('#language-list [lang="${savedLanguage}"]').click()`);
+  await until(() => run("!document.querySelector('#language').disabled"));
   mark('first run pairing');
   await until(() => run("!document.querySelector('#quick-join').disabled && document.querySelector('#quick-join').checkVisibility()"));
   await run("document.querySelector('#quick-join').click()");
@@ -199,6 +224,7 @@ export async function check(win, store, home, startup, reopen) {
     mark('reopen');
     win = await reopen();
     await until(() => run("document.querySelectorAll('.start-at-login:enabled:checked').length === 2"));
+    await until(() => run(`document.documentElement.lang === '${savedLanguage}'`));
     await until(() => run("document.querySelector('#combined-project .tail')?.textContent === '2' && document.querySelector('#combined-project').textContent.includes('Notebook')"));
     mark('new arrival');
     await until(() => run("document.querySelector('#sync-live').checkVisibility() && document.querySelector('#latest-received').checkVisibility()"));

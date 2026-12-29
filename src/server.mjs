@@ -3,10 +3,12 @@ import { readFileSync } from 'node:fs';
 import manifest from '../package.json' with { type: 'json' };
 import { createManagement } from './management.mjs';
 import { buildViewer } from '../scripts/viewer.mjs';
+import { languageData } from './i18n.mjs';
 
 const files = new Map(Object.entries({
   '/': 'text/html', '/app.js': 'text/javascript', '/style.css': 'text/css', '/icon.svg': 'image/svg+xml',
   '/connect.js': 'text/javascript', '/resume.js': 'text/javascript', '/jsQR.js': 'text/javascript',
+  '/i18n.js': 'text/javascript',
 }).map(([path, type]) => [path, [type, readFileSync(new URL('../web' + (path === '/' ? '/index.html' : path), import.meta.url))]]));
 
 async function readBody(req) {
@@ -21,11 +23,11 @@ async function readBody(req) {
 }
 
 // Only "setup" supplies a fresh capability. "serve" and "demo" are read-only.
-export function createDashboard(store, { token, home, customHome = false, pairing } = {}) {
+export function createDashboard(store, { token, home, customHome = false, pairing, desktop = false, onLanguageChange } = {}) {
   if (token !== undefined && (typeof token !== 'string' || !/^[\w-]{43}$/.test(token))) {
     throw new Error('Invalid setup token');
   }
-  const manage = token && createManagement(store, { home, pairing });
+  const manage = token && createManagement(store, { home, pairing, onLanguageChange });
   // A one-off npx run leaves no global hecue executable in the next shell.
   const runner = process.env.npm_command === 'exec' ? 'npx --yes github:minhechen/hecue#v' + manifest.version
     : process.env.npm_package_name === 'hecue' && process.env.npm_lifecycle_event === 'setup' ? 'node src/cli.mjs'
@@ -33,7 +35,8 @@ export function createDashboard(store, { token, home, customHome = false, pairin
   const html = files.get('/')[1].toString()
     .replace('hecue keygen', runner + ' keygen')
     .replace('hecue sync', runner + ' sync')
-    .replace('--watch</code>', (customHome ? '--home "/path/to/local-archive" ' : '') + '--watch</code>');
+    .replace('--watch</code>', (customHome ? '--home "/path/to/local-archive" ' : '') + '--watch</code>')
+    .replace('<!-- languages -->', () => languageData(desktop));
   const server = createServer({ requestTimeout: 15000, headersTimeout: 10000 }, async (req, res) => {
     res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'");
     res.setHeader('Permissions-Policy', (manage ? 'camera=(self)' : 'camera=()') + ', microphone=(), geolocation=()');

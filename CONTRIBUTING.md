@@ -1,6 +1,6 @@
 # Contributing to Hecue
 
-Thanks for helping people find their past conversations. A small bug report, a clearer setup step or a new parser test is a great first contribution. English and Chinese are welcome.
+Thanks for helping people find their past conversations. A small bug report, a clearer setup step, a translation fix or a new parser test is a great first contribution.
 
 ## Run the project
 
@@ -17,9 +17,22 @@ The demo uses synthetic conversations in memory. Stop it with Ctrl+C.
 
 - **Adapters** live in `src/capture.mjs`. Add a tiny invented transcript to `test/capture.test.mjs` and check what gets included and excluded. See the [capture guide](docs/capture.md).
 - **Search and storage** live in `src/store.mjs`. Try repeated prompts, short search terms and non-English text.
-- **Interface changes** live in `web/`. Try a narrow screen, keyboard navigation and both languages with the demo.
+- **Interface changes** live in `web/`. Try a narrow screen and keyboard navigation. Use the globe button in the demo to check long labels and different writing systems.
 
 For a new client or a change to the sync format, [open an issue](https://github.com/minhechen/hecue/issues/new/choose) to discuss the use case and compatibility.
+
+## Update a translation
+
+Find the language code in [locales/languages.json](locales/languages.json). Each language has a flat JSON file in four directories under `locales/`. Edit `app` for the dashboard, `desktop` for native dialogs and menus, `cli` for command-line text and `site` for the home page. For a new language, add its code and native name to the list and create all four files using the matching `en.json` files as templates.
+
+Keep keys and placeholders such as `{count}` intact. Preserve commands, flags, environment variables, URLs and the original sample messages. Check that instructions use the same button labels as the app. See [language selection and website paths](docs/localization.md).
+
+Run both checks from the checkout, then inspect the translated pages under `dist/site/`.
+
+```sh
+npm test
+node site/build.mjs
+```
 
 ## Protect private data
 

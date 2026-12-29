@@ -48,10 +48,30 @@ test('read-only dashboards cannot be upgraded by sending setup headers', async t
   await get('setup', 404);
   await get('pair',404);
   for (const route of ['setup/preview', 'setup/import', 'privacy/preview', 'privacy/delete', 'privacy/retention',
-    'pair/host','pair/join','pair/confirm','capture/enable','capture/disable','restore/preview','restore/options','projects/policy']) {
+    'pair/host','pair/join','pair/confirm','capture/enable','capture/disable','restore/preview','restore/options','projects/policy','preferences/language']) {
     await post(route, {}, 405);
   }
   assert.equal(store.status().messages, 1);
+});
+
+test('language preferences stay local and require an authorized management page',async t => {
+  const {store,post,get,headers,url} = await dashboard(t);
+  const second = await dashboard(t);
+  const path = 'preferences/language';
+  const choice = {language:'zh-TW'};
+  const entry = await (await fetch(url)).text();
+  assert.ok(entry.includes('id="hecue-languages"'));
+  assert.ok(entry.includes('type="module" src="/app.js"'));
+  assert.match((await fetch(url+'/i18n.js')).headers.get('Content-Type'),/javascript/);
+  await post(path,choice,403,{...headers,'X-Hecue-Token':''});
+  await post(path,choice,403,{...headers,Origin:'https://example.org'});
+  for (const language of [null,42,['fr'],'','__proto__','../app/ja','xx']) await post(path,{language},400);
+  assert.equal(store.setting('uiLanguage'),undefined);
+  assert.deepEqual(await post(path,choice),choice);
+  assert.equal((await get('status')).uiLanguage,'zh-TW');
+  assert.equal((await get('status',200,{})).uiLanguage,undefined);
+  assert.equal((await second.get('status')).uiLanguage,undefined);
+  assert.deepEqual(store.outboundIds(),[]);
 });
 
 test('grouping is local, authenticated, and independent of opt-in capture scopes', async t => {

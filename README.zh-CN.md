@@ -89,6 +89,12 @@ npx --yes github:minhechen/hecue#v0.3.3 setup
 
 使用时保持终端开启，设置链接请勿分享。按 Ctrl+C 退出。本地搜索无需账号、API Key 或同步配置。[没找到会话文件？](docs/capture.md) · [接入第二台电脑](docs/sync.md)
 
+### 在当前源码中切换语言
+
+当前源码支持 **13 种界面语言**，上方 v0.3.3 下载版支持英文和简体中文。在源码目录运行 `npm run setup` 或[构建桌面版](desktop/README.md#build-and-test)，点击右上角的**地球按钮**即可选择语言。设置页和桌面版会把选择保存在本机档案里。两台电脑可以分别设置，对话原文保持不变。
+
+命令行可用 `node src/cli.mjs --lang zh-CN --help` 查看简体中文帮助，也可以设置环境变量 `HECUE_LANG=zh-CN`。命令、结构化输出和示例对话保留原文。`zh-Hant`、`zh-HK`、`zh-MO`、`zh-TW` 默认使用繁体中文，葡语使用巴西葡语。[查看语言列表及网站目录](docs/localization.md)
+
 ### 当前源码中的项目归类
 
 在当前源码目录运行 `npm run setup` 即可体验[项目归类](docs/capture.md#project-grouping)。上面的 v0.3.3 还没有这项功能。选文件后直接点「预览文件」，无需先填项目名。要单独改这一次，勾选「仅为本次导入指定一个项目」，输入名称后重新预览。
@@ -139,7 +145,7 @@ cd hecue
 npm run demo
 ```
 
-访问 [127.0.0.1:47821](http://127.0.0.1:47821)，点击右上角「中文」。按 **/** 搜索，**J / K** 切换会话，**?** 查看快捷键。用 `npm run demo:sync` 复现同步，用 `npm run build:demo` 生成离线演示，用 `npm test` 运行测试。
+访问 [127.0.0.1:47821](http://127.0.0.1:47821)，点击右上角的地球按钮选择「简体中文」。按 **/** 搜索，**J / K** 切换会话，**?** 查看快捷键。用 `npm run demo:sync` 复现同步，用 `npm run build:demo` 生成离线演示，用 `npm test` 运行测试。
 
 </details>
 

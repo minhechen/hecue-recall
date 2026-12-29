@@ -6,7 +6,8 @@
   <title>Hecue</title>
   <link rel="icon" href="/icon.svg">
   <link rel="stylesheet" href="/style.css">
-  <script src="/app.js" defer></script>
+  <script type="application/json" id="hecue-languages"><!-- languages --></script>
+  <script type="module" src="/app.js"></script>
 </head>
 <body>
   <header class="toolbar">
@@ -39,9 +40,18 @@
       </button>
       <button class="icon-button" id="refresh" data-icon="refresh" data-label="refresh"></button>
       <button class="icon-button" id="theme"></button>
-      <button class="icon-button" id="language" lang="zh-CN">中文</button>
+      <button class="icon-button" id="language" data-label="language" aria-haspopup="dialog" aria-controls="languages">
+        <span data-icon="globe"></span><span id="language-code"></span>
+      </button>
     </div>
   </header>
+  <dialog id="languages" class="panel" aria-labelledby="language-title">
+    <div class="dialog-head">
+      <h2 id="language-title" data-text="language"></h2>
+      <button class="icon-button dismiss" data-icon="close" data-label="close"></button>
+    </div>
+    <div id="language-list"></div>
+  </dialog>
   <main>
     <div class="shade" hidden></div>
     <aside id="filters" data-label="filters">

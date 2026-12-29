@@ -89,10 +89,10 @@ h3 a{color:var(--green)}
 footer{border-top:1px solid var(--rule)}
 footer .brand{font-size:21px}
 footer img{width:30px;height:30px}
-:lang(zh-CN) h1{font-size:clamp(38px,5.1vw,68px);letter-spacing:-.06em;line-height:1.25}
-:lang(zh-CN) em{font-family:inherit;font-style:normal;font-weight:inherit}
-:lang(zh-CN) h2{font-size:clamp(29px,3.05vw,43px);line-height:1.25;letter-spacing:-.033em}
-:lang(zh-CN) p{line-height:1.8}
+:is(:lang(zh),:lang(ja),:lang(ko)) h1{font-size:clamp(38px,5.1vw,68px);letter-spacing:-.06em;line-height:1.25}
+:is(:lang(zh),:lang(ja),:lang(ko)) em{font-family:inherit;font-style:normal;font-weight:inherit}
+:is(:lang(zh),:lang(ja),:lang(ko)) h2{font-size:clamp(29px,3.05vw,43px);line-height:1.25;letter-spacing:-.033em}
+:is(:lang(zh),:lang(ja),:lang(ko)) p{line-height:1.8}
 @media(max-width:990px){
  .wrap{width:91%}.split{gap:4%;grid-template-columns:.9fr 1.1fr}.hero .btn{padding:0 15px;font-size:15px}.queries{gap:12px}.example{padding:20px}
  .replay .legend{padding:14px;font-size:11px}.results{padding:21px;min-height:294px}.results>div:not([hidden]){min-height:250px}
@@ -104,7 +104,7 @@ footer img{width:30px;height:30px}
  .art{width:94%;max-width:510px;margin:auto}
  .hero p{width:100%;margin:auto;text-wrap:pretty;font-size:17px}
  h1{font-size:clamp(36px,11vw,68px);margin:18px 0}
- :lang(zh-CN) h1{font-size:clamp(30px,8.7vw,54px)}
+ :is(:lang(zh),:lang(ja),:lang(ko)) h1{font-size:clamp(30px,8.7vw,54px)}
  .buttons{justify-content:center;gap:10px;margin:24px 0 11px}
  .examples,.notes{padding-block:54px}.queries{grid-template-columns:1fr}.example{gap:4px}.example strong{margin:6px 0}
  .story{max-width:550px}p{font-size:16px}
@@ -118,3 +118,31 @@ footer img{width:30px;height:30px}
 }
 @media(max-width:345px){.hero .btn{font-size:13px;padding:0 11px}.brand{font-size:19px}.btn.star{font-size:12px}.wrap{width:92%}}
 @media(prefers-reduced-motion:reduce){a,button{transition:none}.example:hover{transform:none}}
+
+/* All languages remain reachable without JavaScript. */
+.switch{position:relative;z-index:3}
+.switch summary{cursor:pointer;white-space:nowrap;font-weight:560}
+.switch>div{position:absolute;right:0;top:calc(100% + 14px);display:grid;gap:2px;min-width:202px;max-height:min(66vh,490px);overflow:auto;padding:7px;background:white;border:1px solid var(--rule);border-radius:12px;box-shadow:0 12px 32px #08252220}
+.switch a{padding:9px 12px;border-radius:7px}
+.switch a:hover,.switch a[aria-current]{background:#e4f6ef;color:var(--green)}
+.switch a[aria-current]{font-weight:700}
+.hero>*,.split>*,.queries>*{min-width:0}
+h1,h2,h3,.btn,.legend,.tabs button,.downloads,.example{overflow-wrap:anywhere}
+.hero .btn,.btn.star{white-space:normal;height:auto;min-height:48px;padding-block:10px;text-align:center}
+.btn.star{min-height:38px;padding-block:7px}
+.legend button{white-space:normal}
+:lang(hi) h1,:lang(hi) h2,:lang(vi) h1,:lang(vi) h2{line-height:1.25;letter-spacing:-.025em}
+@media(max-width:1130px){nav .wide{display:none}}
+@media(max-width:790px){
+ .switch>div{position:fixed;top:64px;right:6%}
+ footer .wrap{flex-wrap:wrap;height:auto;min-height:74px;padding-block:20px}
+}
+@media(max-width:580px){
+ .btn.star{font-size:0;gap:0;min-height:36px;width:38px;padding-inline:6px}
+ .btn.star svg{width:18px;height:18px}
+ .switch summary{font-size:13px}
+ nav{gap:10px}
+ .brand{font-size:20px}
+ .brand img{width:26px;height:26px}
+}
+@media(max-width:365px){nav .brand img{display:none}}

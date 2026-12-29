@@ -1,321 +1,4 @@
-'use strict';
-
-const labels = {
-  autoRestore: ['Auto-restore', '自动恢复上下文'],
-  afterPair: ['Set up auto-restore for new chats', '设置新对话自动恢复'],
-  restoreIntro: ['Bring up to six messages from one conversation into a new chat.', '从一段对话中选取最多 6 条消息，带入新对话。'],
-  restoreLabel: ['Project', '项目'],
-  restoreClient: ['Open new chats in', '接收上下文的工具'],
-  restoreScope: ['Message source', '消息来源'],
-  remoteScope: ['Received only', '仅其他设备'],
-  allScope: ['All devices', '所有设备'],
-  localScope: ['This computer only', '仅本机'],
-  deviceScope: ['One other device', '指定其他设备'],
-  restoreDevice: ['Sender name', '发送设备名称'],
-  chooseSender: ['Choose a sender', '选择发送设备'],
-  noSender: ['No messages received for this project yet.', '此项目尚未收到其他设备的消息。'],
-  deviceScopeHint: ['Matches received messages by the name saved at capture. Devices with the same name share this filter.', '按接收消息中记录的设备名称筛选。同名设备的消息会一起入选。'],
-  restoreSession: ['Conversation', '对话'],
-  latestSession: ['Latest matching chat · Last 7 days', '自动选择 · 过去 7 天的最新匹配对话'],
-  restorePick: ['Use in next chat', '在下一次对话中使用'],
-  pickedChat: ['Selected conversation', '已选对话'],
-  restoreOnce: ['Choose folder for the next chat only', '选择目录，仅用于下一次新对话'],
-  onceHint: ['Desktop uses this preview once, then resumes the previous rule. If the excerpt changes, preview it again.', '桌面端仅使用本次预览一次，之后恢复原规则。若片段发生变化，请重新预览。'],
-  restorePinnedCli: ['A manual CLI hook keeps using the selected conversation until removed. For a single use, copy the preview instead.', '手动安装的命令行钩子会持续使用所选对话，直到移除。如只需一次，可以复制预览。'],
-  restoreSelected: ['Selected context', '当前选择'],
-  restoreNewer: ['Newer activity in this project', '同一项目中有更新的消息'],
-  restoreWarning: ['This context may be out of date. Only message times were compared.', '当前上下文可能已过时。此提示仅依据消息时间。'],
-  compareNewer: ['Compare locally', '在本机对比'],
-  newerPreview: ['Newer context', '较新的上下文'],
-  keepChoice: ['Keep my selection', '保留当前选择'],
-  chooseNewer: ['Select newer chat', '改用较新的对话'],
-  restoreCompareHint: ['Only the selected context will be shared. Check the source again after switching.', '仅带入选中的片段。切换后请确认新的消息来源和预览内容。'],
-  restoreChanged: ['This conversation changed. Preview it again.', '对话已变化，请重新预览。'],
-  restoreNextPage: ['Load older conversations', '加载更早的对话'],
-  restoreNoMatch: ['No available messages in this conversation match the source. Choose another source or conversation.', '所选对话中没有符合当前来源的可用消息。请更改来源或选择其他对话。'],
-  restoreAuto: ['At each new chat, use the latest matching conversation. New messages can change the selection.', '每次新建对话时自动选取最新的匹配对话，收到新消息后选择可能变化。'],
-  restorePreview: ['Preview', '预览'],
-  restoreEmpty: ['Import or sync a chat with a project label first.', '请先导入或同步带有项目标签的对话。'],
-  restoreMissing: ['No matching messages in the last seven days. Try another source or choose an older chat.', '近 7 天内没有匹配的消息。请更改来源或手动选择更早的对话。'],
-  restoreRisk: ['The AI client and its model provider may receive excerpts. Repositories sharing a project label can appear together.', 'AI 工具和模型服务商可能收到片段。使用相同项目标签的仓库可能一起入选。'],
-  restoreEnable: ['Choose folder and enable', '选择目录并启用'],
-  restoreCursor: ['Cursor may receive the excerpt after the first prompt.', 'Cursor 可能在首条提问之后才收到上下文。'],
-  restoreCli: ['Advanced · CLI setup', '高级选项 · 命令行配置'],
-  restoreMerge: ['Requires hecue on PATH. Merge the hook into this project file. Keep your existing settings.', '需先安装 hecue 命令。请把钩子合并到以下项目配置中，保留已有设置。'],
-  restoreGuide: ['Setup and privacy guide', '查看配置与隐私指南'],
-  filters: ['Filters', '筛选'],
-  all: ['All conversations', '全部对话'],
-  source: ['Sources', '来源'],
-  device: ['Devices', '设备'],
-  deviceCount: ['devices', '台设备'],
-  project: ['Projects', '项目'],
-  unifiedProject: ['Combined view', '统一项目视图'],
-  savedProjects: ['Saved labels', '原始项目标签'],
-  search: ['Search conversations, messages…', '搜索对话、消息…'],
-  match: ['Find all search terms in', '所有关键词的匹配范围'],
-  sameMessage: ['Same message', '同一条消息'],
-  wholeChat: ['Whole chat', '整段对话'],
-  splitTerms: ['Your keywords may appear in separate messages.', '关键词可能分散在同一段对话的不同消息中。'],
-  tryThread: ['Search across messages', '在整段对话中搜索'],
-  demo: ['Demo', '演示'],
-  shareSearch: ['Share search', '分享搜索'],
-  sharedSearch: ['Search link copied', '搜索链接已复制'],
-  shareError: ['Couldn’t copy the link. Check clipboard access.', '无法复制链接，请检查剪贴板权限。'],
-  refresh: ['Refresh', '刷新'],
-  refreshed: ['Up to date', '已刷新'],
-  light: ['Switch to light mode', '切换浅色模式'],
-  dark: ['Switch to dark mode', '切换深色模式'],
-  language: ['切换为中文', 'Switch to English'],
-  keys: ['Keyboard shortcuts', '键盘快捷键'],
-  shortcuts: ['Shortcuts', '快捷键'],
-  focusSearch: ['Focus search', '定位到搜索框'],
-  navigate: ['Next / previous conversation', '下一条 / 上一条对话'],
-  close: ['Close', '关闭'],
-  escape: ['Back or clear search', '返回或清空搜索'],
-  sessions: ['Conversations', '对话'],
-  transcript: ['Transcript', '对话内容'],
-  clear: ['Clear filters', '清空筛选'],
-  copy: ['Copy context', '复制上下文'],
-  copyMessage: ['Copy message', '复制消息'],
-  copied: ['Context copied', '上下文已复制'],
-  copiedMessage: ['Message copied', '消息已复制'],
-  copyError: ['Couldn’t access the clipboard. Select text and copy manually.', '无法访问剪贴板，请选中文字手动复制。'],
-  user: ['You', '你'],
-  more: ['Load more', '加载更多'],
-  local: ['Local archive', '本地记录'],
-  sample: ['Sample archive', '示例记录'],
-  messages: ['messages', '条消息'],
-  message: ['message', '条消息'],
-  lastSync: ['Last sync', '上次同步'],
-  offline: ['Connection lost', '连接已中断'],
-  retry: ['Try again', '重试'],
-  unavailable: ['Couldn’t load conversations', '无法加载对话'],
-  connection: ['Check that Hecue is running on this computer.', '请检查本机的 Hecue 是否正在运行。'],
-  noDetail: ['Conversation unavailable', '对话暂时不可用'],
-  loading: ['Loading…', '正在加载…'],
-  tooMany: ['Search for up to 24 terms', '最多可输入 24 个关键词'],
-  noResults: ['No matches', '没有找到匹配项'],
-  tip: ['Try another keyword or clear your filters.', '请尝试其他关键词或清空筛选。'],
-  empty: ['No conversations yet', '暂无对话'],
-  import: ['Import a conversation with the CLI, then refresh this page.', '请使用命令行导入对话，然后刷新此页面。'],
-  select: ['Select a conversation', '选择一条对话'],
-  back: ['Back to conversations', '返回对话列表'],
-  unnamed: ['Untitled conversation', '未命名对话'],
-  yesterday: ['Yesterday', '昨天'],
-  readOnly: ['Locked', '已锁定'],
-  reopen: ['Reopen the full link printed by hecue setup in your terminal.', '请重新打开终端中 hecue setup 显示的完整链接。'],
-  addChat: ['Import', '导入'],
-  start: ['Bring your chats together', '把分散的对话汇集到一起'],
-  setupIntro: ['On the first computer, import a chat below and choose “Connect a computer”. On the second, scan the code.', '在第一台电脑上从下方导入一段对话，点击「连接另一台电脑」。第二台电脑可直接扫码。'],
-  receiveHint: ['Already have a code? No import needed.', '已有配对码？无需先导入对话。'],
-  startHint: ['Choose a recent file. Manual import reads its contents only when you select Preview file.', '选择本机的近期文件。手动导入时，点击预览后才会读取文件内容。'],
-  localTools: ['Import a conversation', '导入一段对话'],
-  rescan: ['Scan again', '重新检测'],
-  noTool: ['Not detected', '未检测到'],
-  noFiles: ['No recent files', '无最近记录'],
-  recentFiles: ['recent files', '个近期文件'],
-  recentFile: ['recent file', '个近期文件'],
-  noChats: ['No supported files found. Try the sample chats or open the import guide to choose a file from another folder.', '未找到支持的文件。可以先试用示例对话，或查看导入指南来选择其他目录中的文件。'],
-  file: ['Conversation file', '对话文件'],
-  projectLabel: ['Project name', '项目名称'],
-  projectGrouping: ['Project grouping', '项目归类'],
-  projectAuto: ['Detect automatically', '自动识别'],
-  projectCustom: ['Use one project for all chats', '全部归入同一个项目'],
-  policyScope: ['This setting applies to future imports and auto-capture across all tools on this computer.', '此设置用于本机所有工具今后的导入和自动收集。'],
-  policyDetect: ['Use the Git repository or folder name. If neither is available, use Personal.', '优先使用 Git 仓库名，其次使用文件夹名。未识别时归入 Personal。'],
-  policyUnified: ['New imports and captured messages use this name. The combined view also shows existing and received chats with their original labels.', '新导入和收集的对话使用这个名称。统一视图也会显示历史和收到的对话，保留原标签。'],
-  policyHistory: ['Saving keeps existing labels, capture progress and sync scope unchanged.', '保存后，历史标签、收集进度和同步范围保持不变。'],
-  policyLegacy: ['Some tools still use their previous project names. Saving replaces those settings for future messages.', '部分工具仍按旧设置指定项目。保存后，这些工具的新消息也会按本设置归类。'],
-  legacyProject: ['Previous setting', '旧设置'],
-  savePolicy: ['Save on this computer', '在本机保存'],
-  policySaved: ['Project grouping saved on this computer', '已在本机保存项目归类设置'],
-  basisRepository: ['Git repository', '根据 Git 仓库名识别'],
-  basisFolder: ['Folder name', '根据文件夹名识别'],
-  basisFallback: ['No project detected', '未识别到项目'],
-  basisCustom: ['This computer’s setting', '本机自定义设置'],
-  basisOverride: ['This import only', '仅本次导入'],
-  moreProjects: ['more', '个其他项目'],
-  overrideProject: ['Choose one project for this import only', '仅为本次导入指定一个项目'],
-  reviewAgain: ['Preview again to confirm the project.', '请重新预览以确认项目归类。'],
-  previewFile: ['Preview file', '预览文件'],
-  importFile: ['Import into Hecue', '导入到 Hecue'],
-  importWarning: ['Only a short excerpt is shown. Import saves all supported messages in readable text on this computer. If you sync this archive, they will be included.', '这里只展示部分内容。导入会在本机以明文保存文件中的所有受支持消息。同步此档案时也会包含这些消息。'],
-  trySamples: ['Explore sample chats ↗', '体验示例对话 ↗'],
-  captureGuide: ['Import guide ↗', '导入指南 ↗'],
-  findError: ['Couldn’t check for files. Check local permissions and scan again.', '无法检查文件。请确认本机访问权限后重新检测。'],
-  fileError: ['The file may have changed. Scan again and preview it before importing.', '文件可能已变化，请重新检测并预览后再导入。'],
-  emptyFile: ['No supported messages in this file. Try a different conversation.', '文件中没有支持的消息，请选择另一段对话。'],
-  childFile: ['This Codex subagent log is excluded. Select the parent chat, then preview it before importing.', '这是 Codex 子代理日志，已跳过。请选择主会话，预览后再导入。'],
-  childMissing: ['This is a Codex subagent log. Hecue couldn’t identify a unique parent file. Choose the original chat or check the import guide.', '这是 Codex 子代理日志，未能定位唯一的主会话文件。请选择原始对话或查看导入指南。'],
-  selectParent: ['Select parent chat', '选择主会话'],
-  recordLimit: ['One Codex record exceeds 32 MiB. See the import guide for the command-line option.', '该 Codex 文件中有单条记录超过 32 MiB。请查看导入指南中的命令行方式。'],
-  oversizedSkipped: ['Skipped above the 4 MiB message limit', '单条超过 4 MiB，已跳过'],
-  invalidName: ['Enter a project name of 1–128 characters.', '请输入 1 到 128 个字符的项目名称。'],
-  stale: ['The preview expired or the data changed. Preview again to continue.', '预览已过期或数据发生变化，请重新预览。'],
-  failed: ['Couldn’t complete the request. Refresh the archive and check what changed before trying again.', '请求未能完成。请先刷新档案，检查结果后再试。'],
-  imported: ['Imported', '已导入'],
-  noNew: ['No new messages to import.', '没有可新增的消息。'],
-  sync: ['Sync', '同步'],
-  syncTitle: ['Sync status', '同步状态'],
-  never: ['No sync yet', '尚未同步'],
-  syncing: ['Sync in progress', '正在同步'],
-  ok: ['Last sync succeeded', '上次同步成功'],
-  error: ['Sync failed', '同步失败'],
-  folder: ['Shared folder', '共享文件夹'],
-  relay: ['Private relay', '私有中继'],
-  pending: ['Pending upload', '待上传'],
-  uploaded: ['Uploaded', '已上传'],
-  received: ['Received', '已接收'],
-  sent: ['Sent', '已发送'],
-  deletedPending: ['Pending deletions', '待同步的删除'],
-  purgePending: ['The relay received the deletions but still holds encrypted copies. See HECUE_PURGE_TOKEN in the sync guide.', '删除记录已同步至中继，但加密副本仍保留。请查看同步指南中的 HECUE_PURGE_TOKEN。'],
-  lastAttempt: ['Last attempt', '上次尝试'],
-  lastRound: ['Last successful sync', '最近成功同步'],
-  changesPending: ['Changes pending', '待同步变更'],
-  viewReceived: ['View last received message', '查看最近收到的消息'],
-  arrival: ['New message', '新收到的消息'],
-  emptyPair: ['Both computers are connected. Import a chat on either one, or enable Auto-capture for future messages.', '两台电脑已连接。在任一端导入一段对话，或打开「自动收集」来同步新消息。'],
-  thisConnection: ['This connection', '本次连接'],
-  viewConversations: ['View conversations', '查看对话'],
-  exchangeInProgress: ['Syncing the archives. Keep Hecue open on both computers.', '正在同步档案，请在两台电脑上保持 Hecue 开启。'],
-  offlineDirect: ['Open Hecue on both computers and check that they’re on the same local network.', '请在两台电脑上打开 Hecue，并确认它们在同一局域网。'],
-  emptyImport: ['Hecue only syncs archived messages. Preview and import a chat on either computer.', '只同步已存入 Hecue 的消息。请在任一台电脑上预览并导入对话。'],
-  emptyCaptureOff: ['Hecue only syncs archived messages. On either computer, preview and import an older chat, or turn on Auto-capture and send a new message.', '只同步已存入 Hecue 的消息。请在任一台电脑上预览并导入旧对话，或开启「自动收集」后发一条新消息。'],
-  emptyCaptureOn: ['Send a new message in a tool with Auto-capture on. For older chats, preview and import them on either computer.', '在已开启「自动收集」的工具中发一条新消息。旧对话需在任一台电脑上预览并导入。'],
-  emptyCaptureIssue: ['Check the error in Auto-capture, or preview and import an old chat on either computer.', '请打开「自动收集」查看错误，或在任一台电脑上预览并导入旧对话。'],
-  origins: ['Message origins', '消息来源设备'],
-  originHint: ['Shows the latest message from each device. Uploads confirm storage only. Other devices must sync to receive changes.', '时间为每台设备的最新消息时间。上传成功表示已写入同步存储，其他设备还需同步才能收到更新。'],
-  directOrigin: ['Times show the latest message from each device. Open Hecue on both computers for the next sync.', '时间为每台设备的最新消息时间。两台电脑同时打开 Hecue 后会自动同步。'],
-  thisDevice: ['This device', '本机'],
-  deviceName: ['This computer’s name', '本机名称'],
-  saveName: ['Save', '保存'],
-  deviceNameHint: ['New messages and new pairings use this name. Existing messages and pairings keep their original names.', '新消息和新配对使用此名称。已有消息和配对保留原名称。'],
-  deviceNameSaved: ['Device name saved.', '已保存本机名称。'],
-  deviceNameInvalid: ['Use a name with 1–128 visible characters. Avoid control characters.', '请输入 1 到 128 个字符的名称，不能只含空白或包含控制字符。'],
-  deviceNameTaken: ['A paired computer or a received message already uses this name. Choose a different name.', '此名称已用于配对电脑或收到的消息，请换一个名称。'],
-  deviceNameStale: ['The name changed elsewhere. Reopen Sync to check it.', '本机名称已在其他窗口更改。请重新打开「同步」查看。'],
-  pairedAs: ['Name at pairing', '配对时的名称'],
-  connect: ['Sync with a folder or relay', '使用共享文件夹或中继同步'],
-  direct: ['Direct sync', '局域网直连'],
-  internet: ['Internet sync', '跨网同步'],
-  internetHost: ['Different networks', '不在同一网络'],
-  internetHostHint: ['Use your own bridge or the free Hecue bridge.', '使用自建中转或 Hecue 免费中转。'],
-  privateHostHint: ['Show a code using a trusted Hecue bridge.', '使用可信中转服务生成配对码。'],
-  workerLabel: ['Your Workers address', '自建中转地址'],
-  ownBridge: ['Your own bridge', '自建中转'],
-  ownHelp: ['Control your quota. Paste the same Workers address on both computers.', '独立管理额度。请在两端粘贴同一个 Workers 地址。'],
-  deployBridge: ['Deploy to Cloudflare ↗', '在 Cloudflare 部署 ↗'],
-  recommended: ['Recommended', '推荐'],
-  freeBridge: ['Free Hecue bridge', 'Hecue 免费中转'],
-  freeHelp: ['No setup. Sync may pause if the shared daily quota runs out.', '无需配置。共享每日额度耗尽时，同步可能暂停。'],
-  workerIssue: ['Enter the hostname of a Hecue bridge on workers.dev.', '请填写部署在 workers.dev 上的 Hecue 中转域名。'],
-  localHost: ['Same network', '在同一局域网'],
-  localHostHint: ['Show a local code. No Internet required.', '生成局域网配对码，无需访问互联网。'],
-  onlineIntro: ['Show a code on one computer. Choose “Scan or enter a code” on the other.', '一台电脑选择网络并显示配对码，另一台点击“扫描或输入配对码”。'],
-  onlineHelp: ['Use the same bridge on both computers. Hecue reconnects when you switch networks.', '两台电脑请使用同一中转服务，换网络后会自动重连。'],
-  onlinePrivacy: ['Chats stay end-to-end encrypted. The bridge sees IPs, times and traffic sizes. Hecue never switches bridges automatically.', '聊天内容采用端到端加密。中转可见 IP、时间和流量大小。Hecue 不会自动切换中转服务。'],
-  via: ['Bridge', '中转服务'],
-  onlineHint: ['Sync on the same or different networks', '局域网直连或跨网络同步'],
-  onlineLinked: ['Sync resumes automatically when both computers are online and running Hecue.', '两台电脑同时联网并运行 Hecue 时会自动同步。'],
-  bridgeIssue: ['Can’t reach the bridge. Check access on both networks or use a trusted LAN or a synced folder.', '无法连接中转服务。请检查两端网络能否访问中转地址，也可以改用可信局域网或网盘文件夹。'],
-  noBridge: ['Internet pairing is unavailable in this setup. Use a local code or a synced folder.', '当前版本未配置跨网中转服务，请使用局域网配对码或网盘同步文件夹。'],
-  bridgeChangedTitle: ['Bridge settings changed', '中转配置已更改'],
-  bridgeChanged: ['The saved bridge is no longer configured. Restore its address or disconnect on both computers and pair again.', '原中转服务的配置已更改。请恢复原地址，或在两台电脑上都断开连接后重新配对。'],
-  wrongRoom: ['No match found. Check the code, use the same bridge and keep both computers online.', '没有找到另一台电脑。请核对配对码，确保两端使用同一个中转服务并保持在线。'],
-  usingFolder: ['A synced folder is active. Stop folder sync in Hecue Desktop before pairing directly.', '已启用网盘文件夹同步。要改用双机配对，请先在 Hecue 桌面端停用文件夹同步。'],
-  done: ['Done', '完成'],
-  pair: ['Connect a computer', '连接另一台电脑'],
-  codeStep: ['Pairing code', '配对码'],
-  verifyStep: ['Verify', '核对数字'],
-  pairHint: ['Sync over your local network', '在同一局域网内同步对话'],
-  pairing: ['Finish connecting', '继续配对'],
-  linked: ['Paired computer', '已配对的电脑'],
-  pairIntro: ['Open Hecue on both computers and connect them to the same trusted network.', '在两台电脑上打开 Hecue，并连接到同一个可信的局域网。'],
-  host: ['Show a code', '显示配对码'],
-  hostHint: ['Start here on either computer.', '任选一台电脑开始配对。'],
-  join: ['Scan or enter a code', '扫描或输入配对码'],
-  joinHint: ['Use the code on the other screen.', '使用另一台电脑上显示的配对码。'],
-  pairTrust: ['Only pair your own computers. Keep the code private. You’ll confirm both screens before syncing.', '仅配对自己的电脑，妥善保管配对码。两台电脑均确认后才会开始同步。'],
-  hostGuide: ['On the second computer, choose “Scan or enter a code” on the welcome screen or under “Connect a computer”.', '在另一台电脑的欢迎页或「连接另一台电脑」中，点击「扫描或输入配对码」。'],
-  pairQR: ['Private pairing QR code', '专属配对二维码'],
-  copyCode: ['Copy private code', '复制配对码'],
-  codeCopied: ['Code copied. Keep it private.', '配对码已复制，请勿分享。'],
-  expires: ['Expires in', '剩余有效时间'],
-  joinGuide: ['Scan the QR code on the other computer or choose a screenshot of it.', '扫描另一台电脑上的二维码，或选择二维码截图。'],
-  camera: ['Use camera', '使用摄像头'],
-  stopCamera: ['Stop camera', '关闭摄像头'],
-  chooseImage: ['Choose screenshot', '选择截图'],
-  localScan: ['Images are processed on this computer only.', '图像仅在本机识别。'],
-  manualCode: ['Or type the 12-character code', '或手动输入 12 位配对码'],
-  joinNow: ['Continue', '继续'],
-  cameraIssue: ['Couldn’t use the camera. Check permissions or enter the code below.', '无法使用摄像头。请检查权限，或在下方输入配对码。'],
-  imageIssue: ['No Hecue code found. Try a cropped PNG, JPEG or WebP screenshot under 12 MB.', '未识别出配对码。请裁剪二维码区域，选择 12 MB 以内的 PNG、JPEG 或 WebP 截图。'],
-  invalidCode: ['Check the 12 characters on the other screen, then try again.', '请核对另一台电脑上的 12 位配对码后重试。'],
-  searching: ['Connecting to the other computer…', '正在连接另一台电脑…'],
-  compare: ['Check both screens', '核对两台电脑'],
-  compareHint: ['Do the six digits match on both screens? Cancel if any digit is different.', '两台电脑上的六位数字是否完全一致？如有不同，请取消配对。'],
-  pairConsent: ['Confirming on both screens syncs all existing and future Hecue messages and deletions in both directions. Original files stay unchanged.', '双方确认后，两个 Hecue 档案中已有和未来的所有消息及删除操作都会双向同步。原始文件不会被修改。'],
-  matchDigits: ['Digits match · Allow sync', '数字一致，允许同步'],
-  waiting: ['Waiting for confirmation on the other computer…', '等待另一台电脑确认…'],
-  connected: ['Connected', '已连接'],
-  reconnect: ['Waiting to reconnect', '等待重新连接'],
-  directHint: ['Sync runs automatically while Hecue is open on both computers. If the network address changes, disconnect and pair again.', '双方都打开 Hecue 时自动同步。网络地址发生变化时，请断开连接并重新配对。'],
-  disconnect: ['Disconnect and forget', '断开连接并取消配对'],
-  forgetConfirm: ['Stop syncing with this computer? Saved messages stay on both computers. To pair again, also forget the connection on the other computer.', '要停止双机同步吗？双方已保存的消息都会保留。如需重新配对，请也在另一台电脑上取消配对。'],
-  cancelPair: ['Cancel pairing', '取消配对'],
-  pairNetwork: ['Check that both computers are on the same local network and Hecue can use it.', '请确认两台电脑位于同一局域网，并已允许 Hecue 访问局域网。'],
-  expired: ['The code expired. Show a new code and try again.', '配对码已过期，请生成新码后重试。'],
-  pairEnded: ['The other computer disconnected. Check that Hecue is still open there.', '另一台电脑已断开，请确认该电脑上的 Hecue 仍在运行。'],
-  pairLimit: ['A sync limit was reached. Check the size of the archive before reconnecting.', '已达到同步限制，请检查档案大小后重新连接。'],
-  pairIssue: ['Couldn’t connect. Try a new code.', '无法连接，请尝试新的配对码。'],
-  autoCapture: ['Auto-capture', '自动收集'],
-  captureHint: ['Save new messages as you chat', '自动保存之后的新消息'],
-  captureIntro: ['Choose which tools to capture new messages from. Import older chats manually.', '选择要自动收集新消息的工具。历史对话需手动导入。'],
-  capturePrivacy: ['Messages are readable on this computer and included in sync. Turning a tool off keeps messages already saved.', '消息以明文存入本机，并纳入同步。关闭后会保留已收集的消息。'],
-  captureMore: ['Hecue checks default folders while running and catches up when reopened. Cursor Markdown exports still need a manual import.', 'Hecue 运行时检查默认目录，重新打开时会补收新消息。Cursor 导出的 Markdown 文件仍需手动导入。'],
-  captureOn: ['Auto-capture on', '自动收集已开启'],
-  captureIssue: ['Check auto-capture', '请检查自动收集'],
-  captureOff: ['Auto-capture off', '自动收集已关闭'],
-  lastScan: ['Last checked', '上次检查'],
-  lastCapture: ['Last saved', '上次收集'],
-  captureUnavailable: ['No supported folder found. Open this tool and start a chat.', '未找到支持的目录，请打开该工具并开始对话。'],
-  captureLimit: ['Some files exceed the capture limits. Import them manually.', '部分文件超出收集限制，请手动导入。'],
-  captureRead: ['Some files couldn’t be read. Check local permissions.', '无法读取部分文件，请检查本机访问权限。'],
-  keyHelp: ['Generate one key in a terminal. Save it in a password manager and set HECUE_KEY on both devices. Keep it out of shared folders.', '在终端生成一次密钥，存入密码管理器。在两台设备上设置相同的 HECUE_KEY，密钥请勿放入共享文件夹。'],
-  folderHelp: ['On each device, replace the path with a private folder your drive already syncs. This syncs the entire archive, including deletions.', '在两台设备上将路径换成网盘已同步的私有文件夹。下方命令会同步整个档案，包括删除操作。'],
-  syncGuide: ['Sync & relay guide ↗', '同步与中继指南 ↗'],
-  copyCommand: ['Copy command', '复制命令'],
-  commandCopied: ['Command copied', '命令已复制'],
-  keyError: ['Check that both devices use the same HECUE_KEY.', '请检查两台设备的 HECUE_KEY 是否一致。'],
-  tokenError: ['Check HECUE_TOKEN and the relay settings.', '请检查 HECUE_TOKEN 和中继配置。'],
-  networkError: ['Check your network and the relay address.', '请检查网络和中继地址。'],
-  limitError: ['The exchange reached its size limit. Check the sync guide.', '同步存储已达到容量限制，请查看同步指南。'],
-  storageError: ['Check the folder permissions and available space.', '请检查文件夹权限和剩余空间。'],
-  upgradeError: ['Update Hecue on all devices and the relay.', '请更新所有设备及中继上的 Hecue。'],
-  retrySync: ['Check the terminal output and run sync again.', '请检查终端输出后重新同步。'],
-  privacy: ['Privacy & retention', '隐私与保留期限'],
-  deleteChat: ['Delete conversation', '删除对话'],
-  cleanupHint: ['Review conversations across all projects based on the date of the last message.', '按最后一条消息的时间检查所有项目中的对话。'],
-  autoOff: ['Automatic cleanup is off', '自动清理已关闭'],
-  autoOn: ['Automatic cleanup after', '自动清理期限'],
-  turnOff: ['Turn off', '关闭'],
-  inactivity: ['Inactive for', '无新消息超过'],
-  days: ['days', '天'],
-  autoClean: ['Keep this rule on this device', '在本机持续执行此规则'],
-  autoHint: ['Leaving this unchecked runs a one-time cleanup and keeps your current settings.', '不勾选时只清理一次，保留当前设置。'],
-  review: ['Preview cleanup', '预览待清理内容'],
-  autoWarning: ['Sync all devices first so recent replies count. This rule deletes eligible conversations now, whenever setup starts, hourly while it stays open and when this device syncs.', '请先同步所有设备，以免漏掉近期回复。启用后立即删除符合条件的对话，之后在本机启动设置、设置运行期间每小时及同步时自动清理。'],
-  deleteWarning: ['Hecue removes these messages here and blocks reimport of the same IDs. Updated devices apply the deletion after both sides sync. Original files and backups remain. New messages may still appear.', 'Hecue 会在本机删除这些消息并阻止相同 ID 的消息再次导入。双方同步后，已升级的其他设备也会执行删除。原始文件和备份仍会保留，后续新消息仍可能出现。'],
-  cannotUndo: ['I understand this cannot be undone.', '我已了解此操作无法撤销。'],
-  cancel: ['Cancel', '取消'],
-  enable: ['Enable automatic cleanup', '启用自动清理'],
-  erase: ['Delete messages', '删除消息'],
-  clean: ['No conversations meet this condition.', '目前没有符合条件的对话。'],
-  deleted: ['Deleted', '已删除'],
-  enabled: ['Automatic cleanup enabled', '已启用自动清理'],
-  conversation: ['conversation', '段对话'],
-  conversations: ['conversations', '段对话'],
-};
+import { resolveLanguage, translateKey, quantity } from './i18n.js';
 
 const paths = {
   menu:'M3 6h18M3 12h18M3 18h18',
@@ -370,13 +53,15 @@ function preference(key, value) {
     localStorage.setItem(key,value);
   } catch {}
 }
-let language = (preference('hecue-lang') || navigator.language || 'en').startsWith('zh') ? 1 : 0;
+const { languages, app:labels } = JSON.parse($('#hecue-languages').textContent);
+let language = resolveLanguage(languages,preference('hecue-lang'),...(navigator.languages || []),navigator.language);
+let languageChosen = false;
 let dark = preference('hecue-theme') === 'dark';
 let statusInfo, selectedId, transcript, errorReading, searchTimer, toastTimer;
 let sessions = [], total = 0;
 let queryVersion = 0, selectionVersion = 0;
 let loading = false;
-const t = key => labels[key][language];
+const t = key => translateKey(labels[language],labels.en,key);
 
 // A setup link grants access only in this tab. Never put this token in an
 // address-bar query, a shared demo URL, a diagnostic or persistent storage.
@@ -432,13 +117,16 @@ function theme() {
   label($('#theme'),t(dark ? 'light' : 'dark'));
 }
 function translate() {
-  document.documentElement.lang = language ? 'zh-CN' : 'en';
+  document.documentElement.lang = language;
+  if (samples) document.title = 'Hecue · ' + t('demo');
   document.querySelectorAll('[data-text]').forEach(node => node.textContent = t(node.dataset.text));
   document.querySelectorAll('[data-label]').forEach(node => label(node,t(node.dataset.label)));
   search.placeholder = t('search');
-  $('#language').textContent = language ? 'EN' : '中文';
-  $('#language').lang = language ? 'en' : 'zh-CN';
-  label($('#language'),t('language'));
+  if (!samples) $('[data-text="trySamples"]').href = 'demo?lang=' + language;
+  const issue = $('#setup-error');
+  if (issue.dataset.oversized) issue.textContent = t('oversizedSkipped') + ' ' + count(Number(issue.dataset.oversized));
+  $('#language-code').textContent = language.startsWith('zh-') ? languages[language].slice(0,2) : language.split('-')[0].toUpperCase();
+  label($('#language'),t('language') + ' · ' + languages[language]);
   $('#shortcut').textContent = navigator.platform.includes('Mac') ? '⌘ K' : 'Ctrl K';
   theme();
 }
@@ -489,7 +177,7 @@ function time(iso, format) {
   return node;
 }
 function count(n) {
-  return n.toLocaleString(document.documentElement.lang) + ' ' + t(n === 1 ? 'message' : 'messages');
+  return quantity(labels,language,'message',n);
 }
 function empty(title, hint, action) {
   const box = el('div','blank');
@@ -819,7 +507,7 @@ function backToList() {
 function initSampleView() {
   const params = new URLSearchParams(location.search);
   const lang = params.get('lang');
-  if (lang === 'zh' || lang === 'en') language = Number(lang === 'zh');
+  if (lang) language = resolveLanguage(languages,lang,language);
   const q = params.get('q')?.trim();
   if (q && q.length <= search.maxLength && !/[\x00-\x1f]/.test(q) && queryPattern(q)) search.value = q;
   if (search.value && params.get('match') === 'thread') threadMatch.checked = true;
@@ -842,7 +530,7 @@ function initSampleView() {
     for (const [key,value] of Object.entries(filters)) {
       if (value) url.searchParams.set(key,value);
     }
-    url.searchParams.set('lang',language ? 'zh' : 'en');
+    url.searchParams.set('lang',language);
     return copy(url.href,'sharedSearch','shareError');
   };
 }
@@ -951,6 +639,10 @@ async function refresh(manual = false, append = false, background = false) {
     }
     const info = await read('status');
     if (version !== queryVersion) return;
+    if (!statusInfo && !languageChosen && info.management && info.uiLanguage) {
+      language = resolveLanguage(languages,info.uiLanguage,language);
+      translate();
+    }
     if (background && !errorReading && JSON.stringify(info) === JSON.stringify(statusInfo)) return;
     // A heartbeat or a capture scan should not rebuild the conversation list.
     if (background && !errorReading && statusInfo?.management && info.management) {
@@ -1041,14 +733,18 @@ function fullTime(iso) {
   return iso ? new Date(iso).toLocaleString(document.documentElement.lang,{dateStyle:'medium',timeStyle:'short'}) : '—';
 }
 function totals(data) {
-  const summary = data.sessions + ' ' + t(data.sessions === 1 ? 'conversation' : 'conversations') + ' · ' + count(data.messages);
+  const summary = quantity(labels,language,'conversation',data.sessions) + ' · ' + count(data.messages);
   return data.oversized ? summary + ' · ' + t('oversizedSkipped') + ' ' + count(data.oversized) : summary;
 }
 function reportError(id,error,fallback = 'failed') {
   const message = error?.message;
   const key = message === 'forbidden' ? 'reopen' : message === 'stale' ? 'stale' : message === 'empty' ? 'emptyFile' : fallback;
-  $(id).textContent = error ? t(key) : '';
-  $(id).hidden = !error;
+  const target = $(id);
+  delete target.dataset.oversized;
+  if (error) target.dataset.text = key;
+  else delete target.dataset.text;
+  target.textContent = error ? t(key) : '';
+  target.hidden = !error;
 }
 function getProject(input,errorId) {
   const value = input.value.trim();
@@ -1137,7 +833,8 @@ function showChildNotice(parent) {
 function fileInfo() {
   const file = tool.files[fileSelect.selectedIndex];
   if (!file) return;
-  const size = file.size < 1048576 ? Math.ceil(file.size/1024) + ' KB' : (file.size/1048576).toFixed(1) + ' MB';
+  const size = file.size < 1048576 ? Math.ceil(file.size/1024).toLocaleString(language) + ' KB' :
+    (file.size/1048576).toLocaleString(language,{minimumFractionDigits:1,maximumFractionDigits:1}) + ' MB';
   $('#file-info').textContent = fullTime(file.modifiedAt) + ' · ' + size;
 }
 function pickTool(item) {
@@ -1154,7 +851,7 @@ function drawTools() {
     b.disabled = !item.files.length || busy;
     b.setAttribute('aria-pressed',String(item === tool));
     const n = item.files.length;
-    const subtitle = n ? n + ' ' + t(n === 1 ? 'recentFile' : 'recentFiles') : t(item.detected ? 'noFiles' : 'noTool');
+    const subtitle = n ? quantity(labels,language,'recentFile',n) : t(item.detected ? 'noFiles' : 'noTool');
     b.append(icon(item.source),el('strong',null,sources[item.source]),el('small',null,subtitle));
     return b;
   }));
@@ -1243,6 +940,7 @@ async function submitFile(save) {
       if (data.reason === 'subagent') {
         showChildNotice(data.parent);
       } else if (!data.messages && data.oversized) {
+        $('#setup-error').dataset.oversized = data.oversized;
         $('#setup-error').textContent = t('oversizedSkipped') + ' ' + count(data.oversized);
         $('#setup-error').hidden = false;
       } else {
@@ -1520,7 +1218,7 @@ function showSettings() {
   scope = cleanup = null;
   const n = statusInfo.retentionDays;
   $('#privacy-title').textContent = t('privacy');
-  $('#retention-state').textContent = n ? t('autoOn') + ' ' + n + ' ' + t('days') : t('autoOff');
+  $('#retention-state').textContent = n ? t('autoOn') + ' ' + quantity(labels,language,'day',n) : t('autoOff');
   $('#retention-off').hidden = !n;
   days.value = n || 30;
   $('#automate').checked = false;
@@ -1552,7 +1250,7 @@ async function reviewCleanup(session) {
   $('#privacy-settings').hidden = true;
   $('#privacy-review').hidden = false;
   $('#scope').textContent = session ? [session.project,sources[session.source],session.title].join(' · ') :
-    t('all') + ' · ' + t('inactivity') + ' ' + selector.days + ' ' + t('days');
+    t('all') + ' · ' + t('inactivity') + ' ' + quantity(labels,language,'day',selector.days);
   $('#deletion-count').textContent = t('loading');
   $('#confirm-cleanup').textContent = t(automatic ? 'enable' : 'erase');
   $('#auto-warning').hidden = !automatic;
@@ -1652,14 +1350,43 @@ $('#theme').onclick = () => {
   theme();
   preference('hecue-theme',dark ? 'dark' : 'light');
 };
-$('#language').onclick = () => {
-  language = 1-language;
+const picker = $('#languages');
+async function chooseLanguage(code) {
+  picker.close();
+  languageChosen = true;
+  language = code;
+  preference('hecue-lang',code);
+  if (samples && location.protocol === 'https:' && new URLSearchParams(location.search).has('lang')) {
+    const url = new URL(location.href);
+    url.searchParams.set('lang',code);
+    history.replaceState(null,'',url);
+  }
   translate();
   renderFilters();
   renderList();
   renderDetail(true);
   if (errorReading) refresh();
-  preference('hecue-lang',language ? 'zh' : 'en');
+  // Desktop uses a new loopback port on every launch. Keep its choice in
+  // the local archive, separate from messages exchanged with other devices.
+  if (statusInfo?.management) {
+    $('#language').disabled = true;
+    try { await request('preferences/language',{language:code}); }
+    catch { notice(t('failed')); }
+    finally { $('#language').disabled = false; }
+  }
+}
+$('#language').onclick = () => {
+  const options = Object.entries(languages).map(([code,name]) => {
+    const option = button('language-option',() => chooseLanguage(code));
+    option.lang = code;
+    option.setAttribute('aria-pressed',String(code === language));
+    option.append(name);
+    if (code === language) option.append(icon('check'));
+    return option;
+  });
+  $('#language-list').replaceChildren(...options);
+  picker.showModal();
+  $('#language-list [aria-pressed=true]').focus();
 };
 document.addEventListener('keydown',event => {
   if (event.isComposing || $('dialog[open]') || event.altKey) return;

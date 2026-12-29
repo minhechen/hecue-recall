@@ -1,5 +1,14 @@
 'use strict';
-const zh = document.documentElement.lang === 'zh-CN';
+const picker = document.querySelector('.switch');
+document.addEventListener('click',event => {
+  if (!picker.contains(event.target)) picker.open = false;
+});
+document.addEventListener('keydown',event => {
+  if (event.key === 'Escape' && picker.open) {
+    picker.open = false;
+    picker.querySelector('summary').focus();
+  }
+});
 const steps = Array.from(document.querySelectorAll('[aria-controls]'));
 const next = document.querySelector('[data-next]');
 function select(active) {
@@ -8,9 +17,7 @@ function select(active) {
     step.setAttribute('aria-pressed', String(selected));
     document.getElementById(step.getAttribute('aria-controls')).hidden = !selected;
   }
-  next.firstChild.textContent = active === steps[0]
-    ? (zh ? '下一步' : 'Next step')
-    : (zh ? '从头看' : 'Start over');
+  next.firstChild.textContent = active === steps[0] ? next.dataset.next : next.dataset.again;
 }
 for (const step of steps) step.onclick = () => select(step);
 next.onclick = () => select(steps.find(step => step.getAttribute('aria-pressed') === 'false'));
@@ -23,10 +30,10 @@ for (const button of document.querySelectorAll('[data-copy]')) {
     clearTimeout(reset);
     try {
       await navigator.clipboard.writeText(code.textContent);
-      state.textContent = zh ? '命令已复制' : 'Command copied';
+      state.textContent = state.dataset.copied;
     } catch {
       window.getSelection().selectAllChildren(code);
-      state.textContent = zh ? '已选中命令，请手动复制。' : 'Command selected. Copy it manually.';
+      state.textContent = state.dataset.manual;
     }
     reset = setTimeout(() => { state.textContent = ''; }, 3000);
   };

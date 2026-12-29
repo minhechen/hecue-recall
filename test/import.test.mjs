@@ -14,7 +14,7 @@ function setup(t) {
   const input = join(dir, 'input');
   mkdirSync(input);
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const args = [cli, '--home', join(dir, 'archive')];
+  const args = [cli, '--lang', 'en', '--home', join(dir, 'archive')];
   const run = (...rest) => execFileSync(process.execPath, [...args, ...rest], {
     encoding: 'utf8', stdio: ['ignore','pipe','pipe'],
   });

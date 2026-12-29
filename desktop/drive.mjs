@@ -2,6 +2,7 @@ import { createCipheriv, createDecipheriv, createHmac, randomBytes } from 'node:
 import { constants } from 'node:fs';
 import { lstat, mkdir, open, realpath, rename, unlink, writeFile } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
+import { languages, translator } from '../src/i18n.mjs';
 import { syncStore } from '../src/sync-store.mjs';
 
 const preference = 'desktopDriveV1';
@@ -211,10 +212,11 @@ export function attachDrive(win, page, drive, { dialog, clipboard }) {
   const contents = win.webContents;
   const visible = () => !win.isDestroyed() && win.isVisible() && contents.getURL() === page;
   let choosing = false;
-  contents.ipc.handle('hecue:drive', async (event, action, zh) => {
+  contents.ipc.handle('hecue:drive', async (event, action, language) => {
     if (event.senderFrame !== contents.mainFrame || contents.getURL() !== page) return;
     if (action === 'status') return drive.status();
-    if (!visible() || choosing || typeof zh !== 'boolean') return;
+    if (!visible() || choosing || typeof language !== 'string' || !Object.hasOwn(languages,language)) return;
+    const t = translator('desktop',language);
     choosing = true;
     try {
       const state = drive.status();
@@ -233,23 +235,20 @@ export function attachDrive(win, page, drive, { dialog, clipboard }) {
           secretFrom(code);
         }
         const selection = await dialog.showOpenDialog(win, {
-          title: zh ? '选择两台电脑已同步的文件夹' : 'Choose a folder already synced on both computers',
+          title: t('chooseDrive'),
           properties: ['openDirectory', 'createDirectory'],
         });
         if (selection.canceled || !visible()) return drive.status();
         [path] = selection.filePaths;
       }
-      const message = stop ? (zh ? '停止本机的文件夹同步？' : 'Stop folder sync on this computer?')
-        : (zh ? '开启加密文件夹同步？' : 'Enable encrypted folder sync?');
+      const message = stop ? t('stopDrive')
+        : t('enableDrive');
       const detail = stop
-        ? (zh ? '移除本机的同步密钥。已保存的消息、网盘文件和其他设备的设置都会保留。'
-          : 'Remove the key on this computer. Saved chats, drive files and other devices stay unchanged.')
-        : join(path, 'hecue-v1') + '\n\n' + (zh
-          ? '上传本机已导入、已收集及今后保存的消息，接收其他设备上传的消息。删除操作会双向同步。仅使用你自己的私有文件夹。'
-          : 'Upload existing and future chats imported or captured here, and receive chats from the other computer. Deletions sync both ways. Use only your own private folder.');
-      const confirm = stop ? (zh ? '停止同步' : 'Stop sync') : (zh ? '开启同步' : 'Enable sync');
+        ? t('stopDriveDetail')
+        : join(path, 'hecue-v1') + '\n\n' + t('enableDriveDetail');
+      const confirm = stop ? t('stopSync') : t('enableSync');
       const { response } = await dialog.showMessageBox(win, {
-        message, detail, buttons: [zh ? '取消' : 'Cancel', confirm], cancelId: 0, defaultId: 0,
+        message, detail, buttons: [t('cancel'), confirm], cancelId: 0, defaultId: 0,
       });
       return response === 1 && visible() ? await drive.run(action, { path, code }) : drive.status();
     } catch (error) {

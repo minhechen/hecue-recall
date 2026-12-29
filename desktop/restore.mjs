@@ -1,5 +1,6 @@
 // The hook itself never receives a project label, token or transcript on its
 // command line. Each rule is local to the archive, even after pairing.
+import { localeFor, translator } from '../src/i18n.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { lstatSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -250,8 +251,9 @@ export function attachRestore(win, page, store, home, dialog) {
   })});
   contents.ipc.handle('hecue:restore',async (event,request) => {
     if (!visible() || busy || event.senderFrame !== contents.mainFrame || !object(request)) return;
-    const {action,zh,source,id} = request;
-    const t = (en,cn) => zh ? cn : en;
+    const {action,source,id} = request;
+    const language = localeFor(request.language);
+    const t = translator('desktop',language);
     busy = true;
     try {
       // The hook never edits client settings. Retire spent grants when the
@@ -270,7 +272,7 @@ export function attachRestore(win, page, store, home, dialog) {
         const selection = selectionFor(store,request);
         const file = hookFile(source,home,process.env);
         const pick = await dialog.showOpenDialog(win,{
-          title:t('Choose the exact workspace for new chats','选择启动新对话的工作目录'),
+          title:t('chooseWorkspace'),
           properties:['openDirectory'],
         });
         if (pick.canceled || !visible()) return status();
@@ -280,39 +282,35 @@ export function attachRestore(win, page, store, home, dialog) {
       } else target = read(store).find(r=>r.id===id);
       check(target);
       const once = Boolean(target.sessionId);
-      const scope = target.localOnly ? t('Local messages only.','仅限本机消息。') :
-        target.device ? t('Received from device ','接收自设备 ') + target.device :
-        target.remoteOnly ? t('Received messages only.','仅恢复从其他设备收到的消息。') :
-        t('Local and received messages.','包括本地和从其他设备收到的消息。');
+      const scope = target.localOnly ? t('onlyLocal') :
+        target.device ? t('fromDevice') + ' ' + target.device :
+        target.remoteOnly ? t('onlyReceived') :
+        t('bothSources');
       const detail = [target.source,target.project,target.root,target.file,'',scope];
       if (once) {
         const context = reviewed(store,target);
         if (enable) check(context,'stale');
-        detail.push(t('Conversation ','会话 ') + target.sessionId.slice(0,12));
+        detail.push(t('conversation') + ' ' + target.sessionId.slice(0,12));
         if (context) detail.push([context.source,context.device,
-          new Date(context.updatedAt).toLocaleString(zh ? 'zh-CN' : 'en')].join(' · '));
+          new Date(context.updatedAt).toLocaleString(language)].join(' · '));
       }
       if (enable) {
-        detail.push(t('A startup hook will share excerpts with this AI client and possibly its model provider.',
-          '启动钩子会将片段发给该 AI 工具，模型服务商也可能收到。'));
+        detail.push(t('shareRisk'));
         detail.push(once
-          ? t('Use this selection for the next new chat here, replacing any pending choice. Then the previous rule resumes. If the preview changes, reselect or cancel it.',
-            '仅本目录的下一次新会话使用所选内容，替换此前的待用会话，之后恢复原规则。预览内容变化后需重新选择或取消。')
-          : t('This replaces the existing rule and any pending selection for this folder and client.',
-            '这会替换此工具在本目录的旧规则和待用会话。'));
+          ? t('onceDetail')
+          : t('replaceRule'));
       } else {
-        detail.push(once ? t('Any previous rule resumes.','移除后将恢复原规则。') :
-          t('Previously shared excerpts and any separate one-time selection remain.',
-            '已分享的片段及单独设置的待用会话会保留。'));
+        detail.push(once ? t('resumeRule') :
+          t('disableDetail'));
       }
       const {response} = await dialog.showMessageBox(win,{
-        message:once ? (enable ? t('Use this conversation once?','下一次新会话使用这段对话？') :
-          t('Cancel this selection?','取消待用会话？')) :
-          enable ? t('Enable automatic context for this folder?','为这个目录开启自动恢复？') :
-          t('Disable automatic context for this folder?','关闭这个目录的自动恢复？'),
+        message:once ? (enable ? t('useOncePrompt') :
+          t('cancelOncePrompt')) :
+          enable ? t('enablePrompt') :
+          t('disablePrompt'),
         detail:detail.join('\n'), defaultId:0,cancelId:0,
-        buttons:[t('Cancel','取消'),once ? (enable?t('Use once','使用一次'):t('Remove','移除')) :
-          enable?t('Enable','开启'):t('Disable','关闭')],
+        buttons:[t('cancel'),once ? (enable?t('useOnce'):t('remove')) :
+          enable?t('enable'):t('disable')],
       });
       if (response !== 1 || !visible()) return status();
       if (!enable) return status(disableRestore(store,id));

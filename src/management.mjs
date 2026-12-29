@@ -6,6 +6,7 @@ import { createAutoCapture } from './auto-capture.mjs';
 import { restoreContext, restoreMarkers, restoreSince, validateSelection } from './restore.mjs';
 import { restoreCommand } from './restore-command.mjs';
 import { savedPolicy, savePolicy } from './project-policy.mjs';
+import { languages } from './i18n.mjs';
 
 function fail(code) {
   throw Object.assign(new Error(code), { code });
@@ -47,6 +48,13 @@ export function createManagement(store, options) {
     if (!body || Array.isArray(body) || typeof body !== 'object') fail('INVALID');
     if (path.startsWith('/api/pair/')) return pairing.action(path.slice('/api/pair/'.length), body);
     switch (path) {
+      case '/api/preferences/language': {
+        const { language } = body;
+        if (typeof language !== 'string' || !Object.hasOwn(languages,language)) fail('INVALID');
+        store.set('uiLanguage',language);
+        options?.onLanguageChange?.(language);
+        return { language };
+      }
       case '/api/restore/options': {
         const { project, offset = 0, namesOnly = false } = body;
         const { remoteOnly, localOnly, device } = validateSelection(body);
@@ -121,7 +129,8 @@ export function createManagement(store, options) {
   }
   return {
     discover: setup.discover, post,
-    status: () => ({ pair:pairing.status(false), ...projectStatus(), latestReceived:store.latestReceived() }),
+    status: () => ({ pair:pairing.status(false), ...projectStatus(), latestReceived:store.latestReceived(),
+      uiLanguage:store.setting('uiLanguage') }),
     pair: () => pairing.status(),
     close() { pairing.close(); capture.close(); plans.clear(); },
   };

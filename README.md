@@ -77,6 +77,12 @@ npx --yes github:minhechen/hecue#v0.3.3 setup
 
 Keep the terminal open and the setup link private. Press Ctrl+C to stop. No account, API key or sync configuration is needed for local search. [Troubleshoot missing files](docs/capture.md) or [set up a second computer](docs/sync.md).
 
+### Choose a language in the current source checkout
+
+The current source offers **13 interface languages**. The v0.3.3 downloads above offer English and Simplified Chinese. Run `npm run setup` from the checkout or [build Desktop](desktop/README.md#build-and-test), then use the **globe button** at the top right. Setup and Desktop remember your choice in the local archive. Each computer can use a different language. Conversation text stays as written.
+
+For CLI help, try `node src/cli.mjs --lang ja --help` or set `HECUE_LANG=ja` in your shell. Commands, structured output and sample conversations keep their original wording. [See supported languages, regional defaults and website paths](docs/localization.md).
+
 ### Project grouping in the current source checkout
 
 Run `npm run setup` from the current source to try [Project grouping](docs/capture.md#project-grouping). The v0.3.3 downloads above predate this feature. Preview a file without typing a project name. Hecue detects each conversation’s Git repository, then tries the folder name and finally `Personal`. To override the suggestion for one import, enter a name and preview again.

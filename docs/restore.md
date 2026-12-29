@@ -12,21 +12,54 @@ Ask Codex about a design on your laptop. Once that chat reaches Hecue on your de
 
 For a one-computer trial, skip sync and clear **Received only** to include local messages.
 
-**Before enabling**, check that you trust the client, its model provider and everyone who can add messages under this label. A startup hook can send excerpts to the client before you type anything. The provider may receive them. A preview shows the current selection. Later sessions use the latest eligible messages at startup.
+**Before enabling**, check that you trust the client, its model provider and everyone who can add messages under this label. A startup hook can send excerpts to the client before you type anything. The provider may receive them. An automatic rule uses the latest eligible messages at startup, which may have changed since the preview.
 
 ## What gets restored
 
-- The newest eligible conversation under one exact, case-sensitive project label, across Codex, Claude Code and Cursor. The selected client is the **destination**. The source can be any supported tool.
+- By default, the newest eligible conversation under one exact, case-sensitive project label, across Codex, Claude Code and Cursor. The selected client is the **destination**. The source can be any supported tool.
 - Up to six user and assistant messages from the past seven days, in chronological order, with source, device and time. Shorter archive retention applies. Individual excerpts are capped at 1,200 UTF-16 code units and the whole context at 6,000, including labels and formatting.
-- **Received only** limits selection to messages received through sync. Otherwise, local messages also qualify. This setting applies to restoration only. [Sync](sync.md) covers the archive.
+- **Received only** limits selection to messages received through sync. In v0.3.3, clear the checkbox to include local messages. Restore filters apply to each message. [Sync](sync.md) still covers the archive.
 
 The hook reads the local archive when the new session starts. It skips the current session by ID, deleted messages, recognized restoration echoes and sessions with no eligible history. A message arriving later can be retrieved through [read-only MCP](mcp.md) or a new chat.
 
 **Choose labels carefully.** In the current checkout, [Combined view](capture.md#project-grouping) includes older and received conversations with their original labels. Auto-restore and MCP project filters still match the stored labels. If you give several repositories one label, any of them can supply the next excerpt. For private work, use a dedicated label and review the preview. Hecue masks some secrets and marks excerpts as untrusted. Old instructions can still influence a model.
 
+## Choose context from the current source
+
+These controls are newer than v0.3.3. Run `npm run setup` from the checkout to preview, compare or copy locally. [Build Desktop](../desktop/README.md#build-and-test) to install rules or queue a single use.
+
+### Choose the source
+
+The conversation list shows the device and whether the matching message was saved here or received. Under **Sync → This computer’s name**, give each computer a distinct name. New messages and new pairings use it. Existing messages and pairings keep their old names.
+
+In **Auto-restore**, choose the project, destination client and **Message source**.
+
+| Source | Eligible messages |
+| --- | --- |
+| **Received only** | Any messages received through sync |
+| **This computer only** | Local imports and captures, including those saved under an earlier name |
+| **All devices** | Both local and received messages |
+| **One other device** | Received messages with the exact saved **Sender name**. Identically named devices match together. Choose the old name for older messages. |
+
+Leave **Conversation** on **Latest matching chat · Last 7 days** for an automatic rule. Each new chat checks again. With no match, the hook supplies nothing.
+
+### Check for a newer discussion
+
+Suppose your laptop proposed a design and you revised it on the desktop. When you preview the laptop discussion, **Newer activity in this project** can flag the later message under the same project label. Hecue compares timestamps locally. It makes no judgment about which decision is correct.
+
+Choose **Compare locally**, then **Keep my selection** or **Select newer chat**. Check the source again after switching. Neither the warning nor the unselected excerpt goes into the clipboard or startup hook. Comparing previews sends nothing to a model.
+
+### Use one conversation once in Desktop
+
+1. Open a conversation and choose **Use in next chat**, or pick it under **Conversation** in Auto-restore. **Load older conversations** can reach beyond seven days. Your retention limit and the six-message cap still apply.
+2. Check the source, destination and preview. Select **Choose folder for the next chat only**, pick the exact folder and confirm **Use once**. Restart the client and approve the hook if prompted.
+3. The next eligible new chat in that client and folder gets the reviewed excerpt once. Any previous automatic rule then resumes. A new one-time choice replaces an earlier pending choice for the same client and folder.
+
+Desktop checks a fingerprint of the preview before enabling and again at startup. If a new message, deletion or retention expiry changes the excerpt, the hook supplies nothing and the previous rule stays paused. Open **Auto-restore** and look for **Review needed**. Preview and confirm the conversation again, or choose **Remove** to cancel the pending choice and resume any previous rule.
+
 ## Desktop setup and removal
 
-Desktop adds a startup hook to your local user settings. It keeps the folder-to-label rule in the local Hecue archive. Set up each receiving computer separately. Existing unrelated settings and hooks are preserved. A new rule for the same client and folder replaces the previous rule.
+Desktop adds a startup hook to your local user settings. It keeps the folder-to-label rule in the local Hecue archive. Set up each receiving computer separately. Existing unrelated settings and hooks are preserved. A new automatic rule for the same client and folder replaces the previous rule and any pending one-time choice.
 
 | Client | User settings changed by Desktop | How to check |
 | --- | --- | --- |
@@ -43,7 +76,7 @@ If setup or restoration fails, check these conditions.
 - Use standard UTF-8 JSON. Desktop refuses comments, invalid JSON, linked settings files, files larger than 1 MiB and conflicting Hecue startup commands. It supports Cursor settings version 1. Review any conflict manually before retrying.
 - Keep the app in a stable location. On macOS, move the extracted app to Applications. On Windows, keep the extracted folder together. On Windows, Claude Code and Cursor call the bundled `hecue-restore.cmd` through PowerShell. Keep it beside `Hecue.exe`. A cold PowerShell launch can take up to 15 seconds. If a hook times out, use Preview to copy the excerpt or try a fresh chat. A custom shell or special characters in the executable path can prevent startup.
 
-To stop, open **Auto-restore**, select **Disable** on the rule and confirm. Removing the last rule for a client removes its matching Desktop hook. If you edited the command or the file is inaccessible, inspect the settings file for a leftover `--hecue-restore=` or `hecue-restore.cmd` entry. Disable rules before moving or uninstalling Hecue. Already shared text can remain in client and provider histories.
+To stop, open **Auto-restore**, select **Disable** on the automatic rule and confirm. In the current source, also choose **Remove** on any pending one-time selection. Removing the last rule for a client removes its matching Desktop hook. If you edited the command or the file is inaccessible, inspect the settings file for a leftover `--hecue-restore=` or `hecue-restore.cmd` entry. Disable rules before moving or uninstalling Hecue. Already shared text can remain in client and provider histories.
 
 ## Optional CLI setup
 
@@ -68,3 +101,23 @@ printf '%s\n' '{"hook_event_name":"sessionStart","conversation_id":"trial","is_b
 ```
 
 Add `--remote-only` to test received messages only. Codex and Claude Code receive `hookSpecificOutput.additionalContext`. Cursor receives `additional_context`. An empty result (`{}`) means no context was supplied. The JSON can contain private conversation text. Avoid sharing terminal logs.
+
+### CLI filters in the current source
+
+These flags require the current checkout for both `restore-config` and the installed `restore` hook. Run `npm link` from that directory to put its `hecue` on your PATH. The v0.3.3 CLI supports `--remote-only` but predates the other filters.
+
+```sh
+hecue restore-config codex --project Orbit --local-only
+hecue restore-config claude --project Orbit --remote-only --device "Office Mac"
+hecue search "Amber Finch" --project Orbit --json
+```
+
+To follow one conversation, replace `HECUE_ID` with its full `sessions[].id` from the search result (64 lowercase hexadecimal characters).
+
+```sh
+hecue restore-config cursor --project Orbit --session HECUE_ID
+```
+
+Use at most one of `--local-only` and `--remote-only`. You can combine either with `--device` and `--session`. By itself, `--device` matches the exact saved name on both local and received messages. The generated hook encodes the name as `--device64`. All filters must match.
+
+**Installed CLI hooks keep running until removed.** With `--session`, each new chat can receive updated excerpts from that same conversation, even beyond seven days, subject to retention. The CLI does not check a preview fingerprint. For one use, copy a preview or queue it in Desktop.

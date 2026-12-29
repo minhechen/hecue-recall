@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { archiveControls } from './archive.mjs';
 
 export const sources = ['codex', 'claude', 'cursor'];
@@ -11,6 +11,14 @@ const label = s => typeof s === 'string' && s.trim().length > 0 && s.length <= 1
 const fields = 'id,sessionId,source,project,device,role,text,at,position';
 const order = 'at,position,id';
 const oversized = event => Buffer.byteLength(JSON.stringify(event)) > 4 * 1024 * 1024;
+
+// Check new names and selectors consistently. Existing sync events keep
+// their original labels so upgrading cannot block an archive read or replay.
+export function validDeviceLabel(value) {
+  return typeof value === 'string' && value.length <= 128 &&
+    /[^\s\p{Default_Ignorable_Code_Point}]/u.test(value) &&
+    !/[\p{Cc}\p{Cs}\p{Bidi_Control}\u2028\u2029]/u.test(value);
+}
 
 // The latest matching turn may contain only some of the terms. Search the
 // original text before trimming, including code far beyond the first screen.
@@ -97,16 +105,28 @@ function configureSearch(db) {
   }
 }
 
+function excludeEchoes(filters, args, skip) {
+  for (const [i, marker] of skip.entries()) {
+    args[':skip' + i] = marker;
+    filters.push('instr(text,:skip' + i + ')=0');
+  }
+}
+
 function contextQueries(db) {
   const readSetting = db.prepare('SELECT value FROM settings WHERE name=?');
   const setting = key => readSetting.get(key)?.value;
   // Pick the newest eligible session and read its tail in one snapshot.
   // A session can contain both received and local messages, so apply the
   // filters to every turn, not just to the one used to choose the session.
-  function recentThread({ project, since, until, remoteOnly, excludeSession, skip, limit }) {
+  function recentThread({ project, since, until, remoteOnly, localOnly, device, sessionId, excludeSession, skip, limit }) {
     const args = { ':project':project, ':since':since, ':until':until, ':limit':limit };
     const filters = ['project=:project', 'at BETWEEN :since AND :until', "role IN ('user','assistant')"];
     if (remoteOnly) filters.push('local=0');
+    if (localOnly) filters.push('local=1');
+    if (device !== undefined) {
+      filters.push('device=:device');
+      args[':device'] = device;
+    }
     if (excludeSession) {
       // A transcript without native session metadata can use its filename.
       const ids = sources.flatMap(source => [excludeSession, excludeSession + '.jsonl', excludeSession + '.md']
@@ -116,18 +136,18 @@ function contextQueries(db) {
         return ':id' + i;
       }).join(',') + ')');
     }
-    for (const [i, marker] of skip.entries()) {
-      args[':skip' + i] = marker;
-      filters.push('instr(text,:skip' + i + ')=0');
-    }
+    excludeEchoes(filters,args,skip);
     const where = filters.join(' AND ');
     const newest = 'ORDER BY at DESC,position DESC,id DESC';
-    // A very short latest thread must not cause a walk of every other chat
-    // in the project just to discover there are fewer turns than the limit.
-    return db.prepare(`SELECT sessionId,source,device,role,at,substr(text,1,2048) text
-      FROM messages INDEXED BY bySession WHERE ${where} AND sessionId=(
-        SELECT sessionId FROM messages WHERE ${where} ${newest} LIMIT 1
-      ) ${newest} LIMIT :limit`).all(args);
+    // A pinned conversation never falls back to another thread, even when
+    // all its turns have expired or been deleted. Use bySession for its tail.
+    const selected = sessionId === undefined
+      ? `(SELECT sessionId FROM messages WHERE ${where} ${newest} LIMIT 1)`
+      : ':sessionId';
+    if (sessionId !== undefined) args[':sessionId'] = sessionId;
+    return db.prepare(`SELECT sessionId,source,device,local,role,at,substr(text,1,2048) text
+      FROM messages INDEXED BY bySession WHERE ${where} AND sessionId=${selected}
+      ${newest} LIMIT :limit`).all(args);
   }
 
   return { setting, recentThread, close: () => db.close() };
@@ -140,7 +160,7 @@ export function openRestoreReader(path) {
   const db = new DatabaseSync(path, { readOnly:true });
   try {
     db.exec('PRAGMA busy_timeout=500; PRAGMA query_only=ON; PRAGMA trusted_schema=OFF');
-    return contextQueries(db);
+    return { ...contextQueries(db), archiveDirectory:dirname(resolve(path)) };
   } catch (error) {
     db.close();
     throw error;
@@ -224,9 +244,17 @@ export function openStore(path = ':memory:') {
     };
   }
 
+  function receivedDevices(project) {
+    const rows = project === undefined
+      ? db.prepare('SELECT DISTINCT device FROM messages WHERE local=0 ORDER BY device').all()
+      : db.prepare('SELECT DISTINCT device FROM messages WHERE local=0 AND project=? ORDER BY device').all(project);
+    return rows.map(row => row.device);
+  }
+
   // Thread searches still apply every filter to each contributing message.
   // Only the final title, size and chronological offset use the full thread.
-  function sessions({ q = '', match = 'message', source, project, device, limit = 50, offset = 0, id } = {}) {
+  function sessions({ q = '', match = 'message', source, project, device, limit = 50, offset = 0, id } = {},
+    { provenance = false, local, since, until, skip } = {}) {
     if (!['message','thread'].includes(match)) throw new Error('Invalid search mode');
     if (typeof q !== 'string' || q.length > 512 || q.includes('\0')) throw new Error('Invalid query');
     const terms = [...new Set(q.trim().split(/\s+/).filter(Boolean))];
@@ -237,6 +265,10 @@ export function openStore(path = ':memory:') {
       ':take': Math.min(200, Math.max(1, Number.parseInt(limit) || 50)),
       ':skip': Math.max(0, Number.parseInt(offset) || 0),
     };
+    if (local !== undefined) filters.push(local ? 'local=1' : 'local=0');
+    if (since) { filters.push('at>=:since'); args[':since'] = since; }
+    if (until) { filters.push('at<=:until'); args[':until'] = until; }
+    if (skip) excludeEchoes(filters,args,skip);
     for (const [column, value] of Object.entries({ source, project, device, sessionId: id })) {
       if (value) {
         filters.push(column + '=:' + column);
@@ -275,6 +307,7 @@ export function openStore(path = ':memory:') {
     const sql = `WITH hits AS MATERIALIZED (${hits}),
       page AS (SELECT * FROM hits ORDER BY latest DESC,sessionId LIMIT :take OFFSET :skip)
       SELECT totals.total,p.sessionId id,h.source,h.project,h.device,h.rowid rid,h.id matchId,
+        h.local matchedLocal,h.at matchedAt,
         (SELECT max(at) FROM messages WHERE sessionId=p.sessionId) updatedAt,
         (SELECT count(*) FROM messages WHERE sessionId=p.sessionId) count,
         (SELECT count(*) FROM messages WHERE sessionId=p.sessionId AND (at,position,id)<(h.at,h.position,h.id)) matchOffset,
@@ -292,12 +325,13 @@ export function openStore(path = ':memory:') {
     // Load one matching message at a time, never a page of multi-MiB bodies.
     const body = db.prepare('SELECT ' + (terms.length ? 'text' : 'substr(text,1,240)') + ' AS text FROM messages WHERE rowid=? AND id=? AND project=?');
     const sessions = [];
-    for (const { rid, matchId, matchOffset, total, ...row } of rows) {
+    for (const { rid, matchId, matchOffset, matchedLocal, matchedAt, total, ...row } of rows) {
       const original = body.get(rid, matchId, row.project);
       if (!original) continue; // Deleted by a concurrent sync.
       const { start, snippet } = excerpt(original.text, terms);
       sessions.push({
         ...row, title: row.title.replace(/\s+/g, ' ').trim(), snippet,
+        ...(provenance && { origin:matchedLocal ? 'local' : 'received', matchedAt }),
         ...(terms.length ? { matchId, matchOffset, matchTextOffset: start } : {}),
       });
     }
@@ -326,7 +360,8 @@ export function openStore(path = ':memory:') {
   const revision = db.prepare('SELECT total_changes() AS local, data_version AS remote FROM pragma_data_version');
   const marker = db.prepare("SELECT 'erase' type,id,messageId FROM erasures WHERE id=?");
   return {
-    insert, add, status, sessions, conversation, latestReceived, recentThread, setting, set, replaceSetting, ...archive,
+    archiveDirectory:path === ':memory:' ? null : dirname(resolve(path)),
+    insert, add, status, sessions, conversation, latestReceived, receivedDevices, recentThread, setting, set, replaceSetting, ...archive,
     // Keep the sync working set small even when the archive contains long code samples.
     outboundIds: () => db.prepare('SELECT id FROM messages WHERE local=1 UNION ALL SELECT id FROM erasures').all(),
     readEvent: id => byId.get(id) ?? marker.get(id),

@@ -84,3 +84,28 @@ test('only trusted hook options can relax source and age filters', t => {
   assert.match(text,/Synced answer/);
   assert.doesNotMatch(text,/Local answer/);
 });
+
+test('startup payloads cannot select an older chat or change its origin, device or project', t => {
+  const store = openStore();
+  t.after(() => store.close());
+  const laptop = { ...options, source:'codex', device:'Laptop' };
+  const at = new Date(Date.now() - 12 * 86400000).toISOString();
+  const old = eventFor({session:'approved',role:'user',text:'Old design',at},laptop);
+  store.insert(old);
+  const malicious = { ...startup, includeOlder:true, sessionId:old.sessionId, device:'Laptop' };
+  assert.equal(restoreHook(store,'claude',malicious,{ ...options,includeOlder:true }),null);
+  store.add([{session:'approved',role:'user',text:'Private local change'}],laptop);
+  store.insert(eventFor({session:'other',role:'user',text:'Other computer'}, { ...laptop,device:'Office' }));
+  const rules = { ...options, remoteOnly:true, device:'Laptop', sessionId:old.sessionId };
+  for (const source of ['codex','claude','cursor']) {
+    const event = { ...(source === 'cursor' ? cursor : startup), device:'Office', remoteOnly:false,
+      project:'Other', localOnly:true, sessionId:'f'.repeat(64) };
+    const result = restoreHook(store,source,event,rules);
+    const text = result.additional_context ?? result.hookSpecificOutput.additionalContext;
+    assert.match(text,/Old design/);
+    assert.doesNotMatch(text,/Other computer|Private local change|"origin"/);
+    assert.equal(restoreHook(store,source,event,{ ...rules,device:'Office' }),null);
+    assert.equal(restoreHook(store,source,event,{ ...rules,maxAgeDays:7 }),null);
+  }
+  assert.equal(restoreHook(store,'codex',{ ...startup,session_id:'approved' },rules),null);
+});

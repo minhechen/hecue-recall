@@ -1,8 +1,9 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { validDeviceLabel } from './store.mjs';
 import { createSetup } from './setup.mjs';
 import { createPairing } from './pairing.mjs';
 import { createAutoCapture } from './auto-capture.mjs';
-import { restoreContext } from './restore.mjs';
+import { restoreContext, restoreMarkers, restoreSince, validateSelection } from './restore.mjs';
 import { restoreCommand } from './restore-command.mjs';
 import { savedPolicy, savePolicy } from './project-policy.mjs';
 
@@ -46,13 +47,62 @@ export function createManagement(store, options) {
     if (!body || Array.isArray(body) || typeof body !== 'object') fail('INVALID');
     if (path.startsWith('/api/pair/')) return pairing.action(path.slice('/api/pair/'.length), body);
     switch (path) {
+      case '/api/restore/options': {
+        const { project, offset = 0, namesOnly = false } = body;
+        const { remoteOnly, localOnly, device } = validateSelection(body);
+        if (typeof project !== 'string' || !project.trim() || project.length > 128 ||
+            !Number.isSafeInteger(offset) || offset < 0 || typeof namesOnly !== 'boolean') fail('INVALID');
+        const devices = store.receivedDevices(project);
+        if (namesOnly) return { devices };
+        const now = Date.now();
+        const page = store.sessions({ project, device, offset, limit:40 }, {
+          provenance:true, local:remoteOnly ? false : localOnly ? true : undefined,
+          since:restoreSince(store,now), until:new Date(now).toISOString(), skip:restoreMarkers,
+        });
+        // A session title can be the first message from a different device.
+        // Only use the excerpt matching the selected scope in the picker.
+        return { devices, total:page.total,
+          sessions:page.sessions.map(({id,source,device,matchedAt,snippet}) =>
+            ({id,source,device,at:matchedAt,snippet:snippet.slice(0,100)})) };
+      }
       case '/api/restore/preview': {
-        const {source,project,remoteOnly} = body;
-        const hook = restoreCommand(source,project,remoteOnly);
-        return { hook, context:restoreContext(store,{project,remoteOnly}) };
+        const { source, project } = body;
+        const selection = validateSelection(body);
+        const hook = restoreCommand(source,project,selection.remoteOnly,selection);
+        const context = restoreContext(store,{project,...selection});
+        const result = { hook, context };
+        if (!context) return result;
+        result.previewKey = createHash('sha256').update(context.text).digest('hex');
+        // Compare timestamps locally. Never append another thread (or even
+        // its metadata) to the clipboard, generated command or startup hook.
+        if (body.checkNewer === true && (selection.sessionId || selection.device ||
+            selection.remoteOnly || selection.localOnly)) {
+          const latest = restoreContext(store,{ project, includeOlder:!!selection.sessionId });
+          if (latest && latest.updatedAt > context.updatedAt) {
+            const { id, source, device, origin, updatedAt } = latest;
+            result.newer = { id, source, device, origin, updatedAt };
+          }
+        }
+        return result;
       }
       case '/api/capture/enable': return capture.enable(body);
       case '/api/capture/disable': return capture.disable(body);
+      case '/api/device/name': {
+        const { name, previous } = body;
+        if (!validDeviceLabel(name)) fail('INVALID');
+        const device = name.trim();
+        const current = store.setting('device');
+        if (previous !== undefined && previous !== current) fail('STALE');
+        if (device === current) return { device };
+        // The device label travels with each message. Never rewrite old events
+        // or allow a newly chosen name to match a known remote origin.
+        const known = store.receivedDevices();
+        const peer = pairing.status(false).peer;
+        if (peer) known.push(peer);
+        if (known.some(label => label.trim().normalize() === device.normalize())) fail('INVALID');
+        if (!store.replaceSetting('device',current,device)) fail('STALE');
+        return { device };
+      }
       case '/api/projects/policy':
         savePolicy(store, body);
         return projectStatus();

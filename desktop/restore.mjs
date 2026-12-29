@@ -1,16 +1,24 @@
 // The hook itself never receives a project label, token or transcript on its
 // command line. Each rule is local to the archive, even after pairing.
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { lstatSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join, isAbsolute, dirname, win32 } from 'node:path';
 import { restoreConfig, restoreHook } from '../src/restore-hook.mjs';
+import { restoreContext, validateSelection } from '../src/restore.mjs';
 import { sources } from '../src/store.mjs';
 
 const key = 'desktopRestoreV1';
 const maxSettingsBytes = 1024 * 1024;
-const read = store => JSON.parse(store.setting(key) || '[]');
-const save = (store, rules) => store.set(key,JSON.stringify(rules));
+// An older app must never mistake a narrower rule for permission to send
+// any conversation in its project. It skips entries without a project.
+const read = store => JSON.parse(store.setting(key) || '[]')
+  .map(({selection, ...rule}) => ({...rule,...selection}));
+const save = (store, rules) => store.set(key,JSON.stringify(rules.map(rule => {
+  if (!rule.localOnly && !rule.device && !rule.sessionId) return rule;
+  const {id,source,root,file,entry,...selection} = rule;
+  return {id,source,root,file,entry,selection};
+})));
 function check(ok, issue = 'settings') {
   if (!ok) throw Object.assign(new Error('Cannot configure restore'),{issue});
 }
@@ -112,9 +120,54 @@ function directory(path) {
   return real;
 }
 
-export function enableRestore(store, {source,project,remoteOnly,folder,file,exe,confirmedRoot}) {
+const fingerprint = text => createHash('sha256').update(text).digest('hex');
+
+// Resolve the selected chat afresh for the native dialog and the rules list.
+// Never persist its text or show another chat's title when the preview is stale.
+function reviewed(store, selection) {
+  const context = restoreContext(store,selection);
+  return context && fingerprint(context.text) === selection.previewKey ? context : null;
+}
+
+function selectionFor(store, input) {
+  const {source,project,remoteOnly,previewKey} = input;
+  const scope = validateSelection(input);
   check(sources.includes(source) && typeof remoteOnly === 'boolean' && typeof project === 'string' &&
-    store.status().projects.includes(project) && !/[\u202a-\u202e\u2066-\u2069]/.test(project));
+    !/[\u202a-\u202e\u2066-\u2069]/.test(project));
+  check(store.status().projects.includes(project),scope.sessionId ? 'stale' : 'settings');
+  if (scope.device) check(remoteOnly && store.receivedDevices(project).includes(scope.device),'stale');
+  const selection = {source,project,...scope};
+  if (scope.sessionId) {
+    selection.previewKey = previewKey;
+    check(reviewed(store,selection),'stale');
+  }
+  return selection;
+}
+
+// An empty file beside the archive lets competing hook processes claim a
+// one-time selection atomically without writing to the read-only archive.
+// Only an explicit .used marker allows the original rule to resume.
+function ticket(store, rule) {
+  check(store.archiveDirectory && /^[a-f0-9-]{36}$/.test(rule.id));
+  return join(store.archiveDirectory,'restore-' + rule.id);
+}
+
+function used(store, rule) {
+  return lstatSync(ticket(store,rule) + '.used',{throwIfNoEntry:false})?.isFile();
+}
+
+function discard(store, rule) {
+  if (!rule.sessionId) return;
+  // A cleanup failure leaves only a random, inert filename.
+  for (const ext of ['.pending','.used']) {
+    try { rmSync(ticket(store,rule) + ext,{force:true}); } catch {}
+  }
+}
+
+export function enableRestore(store, input) {
+  const {folder,file,exe,confirmedRoot} = input;
+  const selection = selectionFor(store,input);
+  const {source,sessionId} = selection;
   const root = directory(folder);
   // The directory shown in the native confirmation may have been replaced
   // by a link while the user was reviewing it.
@@ -123,11 +176,25 @@ export function enableRestore(store, {source,project,remoteOnly,folder,file,exe,
   const prior = rules.find(r => r.source === source);
   check(!prior || prior.file === file,'conflict');
   const entry = entryFor(source,exe);
-  const others = rules.filter(r => r.source !== source || r.root !== root);
+  // Queueing a single conversation leaves the existing standing grant in
+  // place. Changing the standing grant supersedes any pending selection here.
+  const others = rules.filter(r => {
+    if (r.source !== source) return true;
+    if (r.root === root) return sessionId && !r.sessionId;
+    return !r.sessionId || !used(store,r);
+  });
   check(others.length < 64);
-  configure(file,source,entry,prior?.entry);
-  for (const other of others) if (other.source === source) other.entry = entry;
-  save(store,[...others,{id:randomUUID(),source,project,remoteOnly,root,file,entry}]);
+  const rule = {id:randomUUID(),...selection,root,file,entry};
+  if (sessionId) writeFileSync(ticket(store,rule) + '.pending','',{flag:'wx',mode:0o600});
+  try {
+    configure(file,source,entry,prior?.entry);
+    for (const other of others) if (other.source === source) other.entry = entry;
+    save(store,[rule,...others]);
+  } catch (error) {
+    discard(store,rule);
+    throw error;
+  }
+  for (const old of rules) if (!others.includes(old)) discard(store,old);
 }
 
 export function disableRestore(store, id) {
@@ -137,6 +204,7 @@ export function disableRestore(store, id) {
   const next = rules.filter(r => r !== target);
   // Revoke access even when a user or an editor has changed the settings.
   save(store,next);
+  discard(store,target);
   if (!next.some(r => r.source === target.source)) {
     try { configure(target.file,target.source,null,target.entry); }
     catch { return 'cleanup'; }
@@ -149,56 +217,107 @@ export function sessionResponse(store, source, payload) {
   if (!Array.isArray(roots) || roots.length !== 1) return null;
   let root;
   try { root = directory(roots[0]); } catch { return null; }
-  const rule = read(store).find(r => r.source === source && r.root === root);
-  return rule ? restoreHook(store,source,payload,rule) : null;
+  const rules = read(store).filter(r => r.source === source && r.root === root);
+  const once = rules.find(r => r.sessionId);
+  if (!once || used(store,once)) {
+    const rule = rules.find(r => !r.sessionId);
+    return rule ? restoreHook(store,source,payload,rule) : null;
+  }
+  const result = restoreHook(store,source,payload,once);
+  const text = result?.additional_context ?? result?.hookSpecificOutput?.additionalContext;
+  if (!text || fingerprint(text) !== once.previewKey) return null;
+  // Resume events, mismatched workspaces and missing or changed transcripts
+  // never consume the selection or fall back to an unrelated thread.
+  const path = ticket(store,once);
+  try { renameSync(path + '.pending',path + '.used'); }
+  catch { return null; }
+  return result;
 }
 
 export function attachRestore(win, page, store, home, dialog) {
   const contents = win.webContents;
   const visible = () => !win.isDestroyed() && win.isVisible() && contents.getURL() === page;
   let busy = false;
-  const status = issue => ({issue,rules:read(store).map(({id,source,project,root,remoteOnly}) =>
-    ({id,source,project,folder:root,remoteOnly}))});
+  const status = issue => ({issue,rules:read(store).map(rule => {
+    const {id,source,project,root,sessionId} = rule;
+    const result = {id,source,project,folder:root,...validateSelection(rule)};
+    if (sessionId) {
+      const context = reviewed(store,rule);
+      result.stale = !context || !lstatSync(ticket(store,rule) + '.pending',{throwIfNoEntry:false})?.isFile();
+      if (!result.stale) result.updatedAt = context.updatedAt;
+    }
+    return result;
+  })});
   contents.ipc.handle('hecue:restore',async (event,request) => {
     if (!visible() || busy || event.senderFrame !== contents.mainFrame || !object(request)) return;
-    const {action,zh,source,project,remoteOnly,id} = request;
-    if (action === 'list') return status();
+    const {action,zh,source,id} = request;
     const t = (en,cn) => zh ? cn : en;
     busy = true;
     try {
+      // The hook never edits client settings. Retire spent grants when the
+      // dashboard next opens, including an otherwise unused startup hook.
+      if (action === 'list') {
+        let issue;
+        for (const rule of read(store)) {
+          if (rule.sessionId && used(store,rule)) issue = disableRestore(store,rule.id) || issue;
+        }
+        return status(issue);
+      }
       const enable = action === 'enable';
       check(enable || action === 'disable');
-      let folder,file;
+      let target;
       if (enable) {
-        check(sources.includes(source) && store.status().projects.includes(project) &&
-          typeof remoteOnly === 'boolean' && !/[\u202a-\u202e\u2066-\u2069]/.test(project));
-        file = hookFile(source,home,process.env);
+        const selection = selectionFor(store,request);
+        const file = hookFile(source,home,process.env);
         const pick = await dialog.showOpenDialog(win,{
           title:t('Choose the exact workspace for new chats','选择启动新对话的工作目录'),
           properties:['openDirectory'],
         });
         if (pick.canceled || !visible()) return status();
-        folder = directory(pick.filePaths[0]);
+        const folder = directory(pick.filePaths[0]);
         check(folder !== directory(home) && dirname(folder) !== folder);
-      }
-      const target = enable ? {project,root:folder,file} : read(store).find(r=>r.id===id);
+        target = {...selection,root:folder,file};
+      } else target = read(store).find(r=>r.id===id);
       check(target);
-      const detail = [target.project,target.root,target.file,'',enable
-        ? (remoteOnly ? t('Received messages only.','仅恢复从其他设备收到的消息。') :
-          t('Local and received messages.','包括本地和从其他设备收到的消息。')) +
-          t(' A startup hook will pass recent excerpts to the AI client in this folder. Its model provider may receive them. This replaces any existing Hecue rule here.',
-            '将在本机写入启动钩子。此目录的新对话会收到最近的历史片段，模型服务商也可能收到。将替换此工具在本目录的旧规则。')
-        : t('This stops future restoration. Previously shared excerpts remain in existing chats.',
-          '将停止今后的自动恢复。已交给 AI 的片段仍保留在原对话里。')].join('\n');
+      const once = Boolean(target.sessionId);
+      const scope = target.localOnly ? t('Local messages only.','仅限本机消息。') :
+        target.device ? t('Received from device ','接收自设备 ') + target.device :
+        target.remoteOnly ? t('Received messages only.','仅恢复从其他设备收到的消息。') :
+        t('Local and received messages.','包括本地和从其他设备收到的消息。');
+      const detail = [target.source,target.project,target.root,target.file,'',scope];
+      if (once) {
+        const context = reviewed(store,target);
+        if (enable) check(context,'stale');
+        detail.push(t('Conversation ','会话 ') + target.sessionId.slice(0,12));
+        if (context) detail.push([context.source,context.device,
+          new Date(context.updatedAt).toLocaleString(zh ? 'zh-CN' : 'en')].join(' · '));
+      }
+      if (enable) {
+        detail.push(t('A startup hook will share excerpts with this AI client and possibly its model provider.',
+          '启动钩子会将片段发给该 AI 工具，模型服务商也可能收到。'));
+        detail.push(once
+          ? t('Use this selection for the next new chat here, replacing any pending choice. Then the previous rule resumes. If the preview changes, reselect or cancel it.',
+            '仅本目录的下一次新会话使用所选内容，替换此前的待用会话，之后恢复原规则。预览内容变化后需重新选择或取消。')
+          : t('This replaces the existing rule and any pending selection for this folder and client.',
+            '这会替换此工具在本目录的旧规则和待用会话。'));
+      } else {
+        detail.push(once ? t('Any previous rule resumes.','移除后将恢复原规则。') :
+          t('Previously shared excerpts and any separate one-time selection remain.',
+            '已分享的片段及单独设置的待用会话会保留。'));
+      }
       const {response} = await dialog.showMessageBox(win,{
-        message:enable ? t('Enable automatic context for this folder?','为这个目录开启自动恢复？') :
+        message:once ? (enable ? t('Use this conversation once?','下一次新会话使用这段对话？') :
+          t('Cancel this selection?','取消待用会话？')) :
+          enable ? t('Enable automatic context for this folder?','为这个目录开启自动恢复？') :
           t('Disable automatic context for this folder?','关闭这个目录的自动恢复？'),
-        detail, defaultId:0,cancelId:0,buttons:[t('Cancel','取消'),enable?t('Enable','开启'):t('Disable','关闭')],
+        detail:detail.join('\n'), defaultId:0,cancelId:0,
+        buttons:[t('Cancel','取消'),once ? (enable?t('Use once','使用一次'):t('Remove','移除')) :
+          enable?t('Enable','开启'):t('Disable','关闭')],
       });
       if (response !== 1 || !visible()) return status();
       if (!enable) return status(disableRestore(store,id));
-      enableRestore(store,{source,project,remoteOnly,folder,file,exe:process.execPath,confirmedRoot:target.root});
-      return status('enabled');
+      enableRestore(store,{...target,folder:target.root,exe:process.execPath,confirmedRoot:target.root});
+      return status(once ? 'queued' : 'enabled');
     } catch (error) { return status(error.issue || 'settings'); }
     finally { busy = false; }
   });

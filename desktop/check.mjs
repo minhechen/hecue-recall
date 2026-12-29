@@ -2,7 +2,7 @@
 import { mkdirSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { openStore } from '../src/store.mjs';
+import { eventFor, openStore } from '../src/store.mjs';
 import { createPairing } from '../src/pairing.mjs';
 import { enableRestore } from './restore.mjs';
 
@@ -204,24 +204,93 @@ export async function check(win, store, home, startup, reopen) {
     await until(() => run("document.querySelector('#sync-live').checkVisibility() && document.querySelector('#latest-received').checkVisibility()"));
     await run("document.querySelector('#latest-received').click()");
     await until(() => run("document.querySelector('.thread article.arrival')?.textContent.includes('Background message')"));
+    mark('device name');
+    if (await run("document.querySelector('.session.selected .session-origin bdi')?.textContent") !== other.setting('device')) {
+      throw new Error('Missing conversation origin');
+    }
+    await run(`document.querySelector('#open-sync').click();
+      document.querySelector('#device-name').value = 'Studio Mac';
+      document.querySelector('#device-name').dispatchEvent(new Event('input'));
+      document.querySelector('#save-device-name').click()`);
+    await until(() => store.setting('device') === 'Studio Mac' && run("!document.querySelector('#device-name').disabled"));
+    await run("document.querySelector('#sync-dialog').close()");
+    store.add([{session:'change',role:'user',text:'Correction on desktop',nativeId:'local'}],
+      {source:'cursor',project:'Smoke'});
+    mark('explicit chat');
+    await run("document.querySelector('#restore-this').click()");
+    await until(() => run(`document.querySelector('#restore-panel').dataset.previewKey?.length === 64 &&
+      document.querySelector('#restore-scope').value === 'device' &&
+      document.querySelector('#restore-session').value.length === 64 &&
+      document.querySelector('#restore-text').textContent.includes('Background message') &&
+      !document.querySelector('#restore-warning').hidden`));
+    await run("document.querySelector('#compare-newer').click()");
+    await until(() => run(`document.querySelector('#newer-text').textContent.includes('Correction on desktop') &&
+      !document.querySelector('#restore-text').textContent.includes('Correction on desktop')`));
+    if (!await run(`getComputedStyle(document.querySelector('#restore-text')).color ===
+      getComputedStyle(document.querySelector('#restore-panel')).color &&
+      document.querySelector('#restore-decision p').textContent !== document.querySelector('[data-text="compareHint"]').textContent`)) {
+      throw new Error('Unreadable or mislabeled comparison');
+    }
+    await run("document.querySelector('#keep-choice').click(); document.querySelector('#compare-newer').click()");
+    await until(() => run("!document.querySelector('#restore-decision').hidden"));
+    await run("document.querySelector('#use-newer').click()");
+    await until(() => run(`document.querySelector('#restore-scope').value === 'local' &&
+      document.querySelector('#restore-text').textContent.includes('Correction on desktop') &&
+      document.querySelector('#restore-config').textContent.includes('--local-only') &&
+      document.querySelector('#restore-config').textContent.includes('--session=')`));
+    await run("document.querySelector('#restore-panel').close()");
+    await until(() => run("!document.querySelector('#restore-text').textContent"));
     mark('restore preview');
     await run("document.querySelector('#open-restore').click()");
-    await until(() => run("document.querySelector('#restore-panel').open"));
+    await until(() => run("document.querySelector('#restore-panel').open && !document.querySelector('#preview-restore').disabled"));
     if (!await run("document.querySelector('#restore-project').value === 'Smoke'")) throw new Error('Wrong restore project');
     await run(`document.querySelector('#restore-tool').value = 'claude';
       document.querySelector('#preview-restore').click()`);
-    await until(() => run(`document.querySelector('#restore-remote').checked &&
+    await until(() => run(`document.querySelector('#restore-scope').value === 'remote' &&
       document.querySelector('#restore-text').textContent.includes('Background message') &&
       document.querySelector('#restore-config').textContent.includes('hecue restore claude')`));
-    await run("document.querySelector('#restore-remote').click()");
+    await run(`document.querySelector('#restore-scope').value = 'device';
+      document.querySelector('#restore-scope').dispatchEvent(new Event('change'))`);
     if (!await run("document.querySelector('#restore-result').hidden && !document.querySelector('#restore-text').textContent")) {
       throw new Error('Stale restore preview');
     }
+    mark('device filter');
+    await until(() => run("document.querySelector('#restore-device').options.length === 2"));
+    await run(`document.querySelector('#restore-device').selectedIndex = 1;
+      document.querySelector('#restore-device').dispatchEvent(new Event('change'))`);
+    await until(() => run("!document.querySelector('#preview-restore').disabled"));
+    await run("document.querySelector('#preview-restore').click()");
+    await until(() => run(`document.querySelector('#restore-config').textContent.includes('--device64=') &&
+      document.querySelector('#restore-text').textContent.includes('Background message')`));
+    mark('switch sender');
+    const sender = other.setting('device');
+    store.insert(eventFor({session:'test',role:'user',text:'Revision from a third computer'},
+      {source:'codex',project:'Smoke',device:'Travel PC'}));
+    await run("document.querySelector('#restore-panel').close()");
+    await until(() => run("!document.querySelector('#restore-text').textContent"));
+    await run(`Array.from(document.querySelectorAll('#filter-list button')).find(b => b.title === ${JSON.stringify(sender)}).click()`);
+    await until(() => run("document.querySelectorAll('.session').length === 1 && !!document.querySelector('#restore-this')"));
+    await run("document.querySelector('#restore-this').click()");
+    await until(() => run(`document.querySelector('#restore-scope').value === 'device' &&
+      document.querySelector('#restore-text').textContent.includes('Background message') &&
+      !document.querySelector('#restore-text').textContent.includes('Revision from') &&
+      document.querySelector('#newer-origin').textContent.includes('Travel PC')`));
+    await run("document.querySelector('#compare-newer').click()");
+    await until(() => run(`document.querySelector('#newer-text').textContent.includes('Revision from') &&
+      !document.querySelector('#newer-text').textContent.includes('Background message')`));
+    await run("document.querySelector('#use-newer').click()");
+    await until(() => run(`document.querySelector('#restore-device').value === 'Travel PC' &&
+      document.querySelector('#restore-text').textContent.includes('Revision from') &&
+      !document.querySelector('#restore-text').textContent.includes('Background message')`));
     // The follow-up invocation must use this exact archive and a real rule.
+    const sessionId = await run("document.querySelector('#restore-session').value");
+    const previewKey = await run("document.querySelector('#restore-panel').dataset.previewKey");
     for (const source of ['codex','claude','cursor']) {
       mkdirSync(join(home,'.'+source), {recursive:true});
-      enableRestore(store,{source,project:'Smoke',remoteOnly:true,folder:home,
-        exe:process.execPath,file:join(home,'.'+source,source === 'claude' ? 'settings.json' : 'hooks.json')});
+      const rule = {source,project:'Smoke',remoteOnly:true,folder:home,
+        exe:process.execPath,file:join(home,'.'+source,source === 'claude' ? 'settings.json' : 'hooks.json')};
+      enableRestore(store,{...rule,device:sender});
+      enableRestore(store,{...rule,device:'Travel PC',sessionId,previewKey});
     }
     if (startup(false).enabled !== false) throw new Error('Failed to disable mock login');
     mark('passed');

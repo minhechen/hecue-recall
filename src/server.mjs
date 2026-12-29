@@ -81,7 +81,7 @@ export function createDashboard(store, { token, home, customHome = false, pairin
       }
       if (manage && pathname === '/api/setup') return send(200, manage.discover());
       if (manage && pathname === '/api/pair') return send(200, manage.pair());
-      if (pathname === '/api/sessions') return send(200, store.sessions(Object.fromEntries(searchParams)));
+      if (pathname === '/api/sessions') return send(200, store.sessions(Object.fromEntries(searchParams), {provenance:true}));
       const match = /^\/api\/sessions\/([0-9a-f]{64})$/.exec(pathname);
       if (match) {
         const data = store.conversation(match[1]);

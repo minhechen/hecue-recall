@@ -93,6 +93,14 @@ h1 { font-size:18px; letter-spacing:-.45px; font-weight:650 }
 .session strong,.snippet { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .session strong { margin:9px 0 4px; font-weight:600; font-size:15px; letter-spacing:-.2px }
 .snippet { color:var(--muted); font-size:13px; font-weight:400 }
+.session-origin { display:flex; align-items:center; gap:6px; margin-top:9px; color:var(--muted); font-size:12px; font-weight:450 }
+.session-origin svg { width:14px; height:14px }
+.session-origin bdi { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.session-origin small { flex:none; font-size:11px; background:var(--soft); padding:0 6px; border-radius:5px }
+.selected .session-origin small { background:var(--selected); color:var(--accent) }
+.restore-pick { padding:7px 10px; font-size:13px; font-weight:580; margin-top:15px; color:var(--accent); background:var(--tint) }
+.restore-pick:hover { background:var(--selected); color:var(--accent) }
+.restore-pick svg { width:16px; height:16px }
 .selected strong { color:var(--accent) }
 .more,.secondary { margin:12px auto; border:1px solid var(--line); padding:8px 15px; font-size:13px }
 #detail { outline:none }
@@ -202,6 +210,14 @@ dl div:last-child { border:0 }
 .origin { font-size:13px; border-bottom:1px solid var(--line); padding:6px 0 9px }
 .origin small { display:block; margin-top:2px }
 .origin svg { color:var(--muted) }
+#device-settings { margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid var(--line) }
+#device-settings label { font-weight:550; font-size:13px }
+#device-settings .field { margin-top:6px }
+#device-name { min-height:40px }
+#save-device-name { color:var(--accent); font-weight:600 }
+#save-device-name:disabled { opacity:.55; cursor:default }
+#device-settings p { margin:6px 0 0 }
+#device-name-status.hint { color:var(--accent) }
 .panel details { margin-top:18px; padding-top:14px; border-top:1px solid var(--line); font-size:13px }
 .panel summary { cursor:pointer; font-weight:600; color:var(--accent) }
 .command { display:flex; align-items:center; background:var(--soft); border-radius:8px; padding:4px 6px }
@@ -411,12 +427,41 @@ dl div:last-child { border:0 }
   .detail-header .crumb { max-width:21% }
 }
 
-.restore-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:16px 0 }
-.restore-fields label { font-size:13px; font-weight:550 }
+#restore-panel { width:min(94vw,580px); scroll-padding-top:62px; padding-top:0 }
+#restore-panel .dialog-head { position:sticky; z-index:1; top:0; padding:14px 0 10px; margin-bottom:0; background:var(--bg) }
+#restore-panel.comparing { width:min(94vw,940px) }
+#restore-panel.comparing #restore-options > :not(#restore-result),
+#restore-panel.comparing :is(#restore-rules,#restore-status,#restore-warning,.guide) { display:none }
+#restore-panel.comparing #restore-intro { color:var(--muted); font-size:13px }
+#restore-panel.comparing #restore-columns pre { max-height:44dvh }
+#restore-panel.comparing #newer-text { background:var(--tint); border-color:var(--outline) }
+#enable-restore { scroll-margin-bottom:20px }
+.restore-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:16px 0 10px }
+.restore-wide { grid-column:1/-1 }
+.restore-fields label { font-size:13px; font-weight:550; min-width:0 }
 .restore-fields select { display:block; margin-top:5px; padding:8px; border:1px solid var(--line); border-radius:8px; width:100%; font:inherit; background:var(--nav); color:inherit }
-#restore-panel pre { user-select:text; white-space:pre-wrap; overflow-wrap:anywhere; overflow:auto; max-height:23dvh; font:13px/1.6 ui-monospace,monospace; padding:12px; border:1px solid var(--line); border-radius:10px; background:var(--nav); margin:10px 0 3px }
-#restore-text { font-family:inherit }
-#restore-remote { accent-color:var(--brand) }
+#restore-panel pre { color:var(--text); user-select:text; white-space:pre-wrap; overflow-wrap:anywhere; overflow:auto; max-height:23dvh; font:13px/1.6 ui-monospace,monospace; padding:12px; border:1px solid var(--line); border-radius:10px; background:var(--nav); margin:10px 0 3px }
+#restore-panel #restore-columns pre { font:inherit; line-height:1.55; max-height:30dvh; margin-top:6px }
+#restore-columns { display:grid; gap:12px; grid-template-columns:minmax(0,1fr) }
+#restore-columns h3 { margin-top:10px }
+#restore-panel.comparing #restore-columns { grid-template-columns:repeat(2,minmax(0,1fr)) }
+#restore-columns section { min-width:0 }
+#preview-restore { margin-left:auto }
+#restore-warning { margin-top:14px; background:var(--tint); padding:12px 14px; border:1px solid var(--outline); border-radius:10px; font-size:13px }
+#restore-warning strong { color:var(--accent) }
+#newer-origin { margin-top:3px; font-weight:560 }
+#restore-warning p { color:var(--muted); margin:5px 0 }
+#restore-warning .quiet { padding:4px 0 }
+#restore-warning .quiet:hover { background:var(--selected) }
+#restore-rules button { flex-shrink:0 }
+#restore-panel :is(#restore-path,#restore-config) { overflow-wrap:anywhere }
+@media(max-width:680px) {
+  #restore-panel.comparing #restore-columns { grid-template-columns:minmax(0,1fr); gap:0 }
+  #restore-decision .flow-row { flex-wrap:wrap }
+}
+@media(max-width:420px) {
+  .restore-fields { grid-template-columns:minmax(0,1fr); gap:8px }
+}
 #restore-rules .flow-row { background:var(--tint); padding:8px 12px; font-size:13px; border-radius:8px }
 #restore-info,#restore-status { font-size:13px; color:var(--accent) }
 #restore-info:empty,#restore-status:empty { display:none }

@@ -59,6 +59,17 @@ try {
     };
     const launches = () => readdirSync(home).filter(name => name.startsWith('hecue-isolated-')).length;
     const before = launches();
+    // First startup gets the exact preview selected in the renderer. A
+    // separate process must resume the original sender rule on startup two.
+    const selected = spawnSync(shell,args,options);
+    const response = JSON.parse(selected.stdout || '{}');
+    const once = cursor ? response?.additional_context : response?.hookSpecificOutput?.additionalContext;
+    if (selected.status !== 0 || !once?.includes('Revision from a third computer') || once.includes('Background message')) {
+      throw new Error('Desktop selection failed for ' + client);
+    }
+    if (cursor) payload.conversation_id = 'second';
+    else payload.session_id = 'second-' + client;
+    options.input = JSON.stringify(payload);
     const start = performance.now();
     const hook = spawnSync(shell,args,options);
     const duration = Math.round(performance.now()-start);
@@ -68,7 +79,7 @@ try {
     let value;
     try { value = JSON.parse(hook.stdout); } catch {}
     const text = cursor ? value?.additional_context : value?.hookSpecificOutput?.additionalContext;
-    if (hook.status !== 0 || !text?.includes('Background message · 灯塔')) {
+    if (hook.status !== 0 || !text?.includes('Background message · 灯塔') || text.includes('Revision from a third computer')) {
       const failure = hook.error?.code || (hook.status !== 0 ? 'exit ' + hook.status :
         !hook.stdout ? 'no output' : !value ? 'invalid JSON' : value.smoke ||
         (text ? 'incorrect text' : 'no context'));
@@ -78,7 +89,7 @@ try {
       throw new Error('Desktop restore hook failed');
     }
   }
-  console.log('Passed desktop import, QR pairing, mock login, background TLS sync, arrival, preview and a new session hook.',
+  console.log('Passed desktop import, QR pairing, mock login, background TLS sync, arrival, comparison, one-time and automatic restore.',
     env.HECUE_TEST_BRIDGE ? 'Via local WebSocket bridge.' : 'Via local TCP.');
 } finally {
   rmSync(home, { recursive: true, force: true, maxRetries: 5 });

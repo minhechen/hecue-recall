@@ -40,9 +40,11 @@ export function restoreHook(store, source, payload, options = {}) {
   const id = cursor ? payload.conversation_id ?? payload.session_id : payload.session_id;
   if (typeof id !== 'string' || !id.trim() || id.length > 1024 || /[\x00-\x1f]/.test(id) ||
       (cursor && payload.session_id != null && payload.session_id !== id)) return null;
-  const { project, remoteOnly, maxAgeDays } = options;
+  // Only explicit conversation choices can use archived history at startup.
+  // A dashboard's includeOlder comparison never changes this event's scope.
+  const { project, remoteOnly, localOnly, device, sessionId, maxAgeDays } = options;
   if (typeof project !== 'string' || !project.trim()) return null;
-  const result = restoreContext(store,{ project, remoteOnly, maxAgeDays, excludeSession:id.trim() });
+  const result = restoreContext(store,{ project, remoteOnly, localOnly, device, sessionId, maxAgeDays, excludeSession:id.trim() });
   if (!result) return null;
   return cursor
     ? { additional_context:result.text }

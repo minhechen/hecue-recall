@@ -75,10 +75,50 @@ test('generated startup commands keep shell syntax inside one base64url argument
   assert.deepEqual(readFileSync(file),before);
 });
 
+test('restore-config safely carries a pinned conversation, device label and origin to restore', t => {
+  const { file,run } = profile(t);
+  const store = openStore(file);
+  const device = '工作站 $(echo hi) "$HOME" · %TEMP% & --local-only';
+  const opts = { source:'codex', project, device };
+  const selected = eventFor({session:'selected',role:'user',text:'Remote version'},opts);
+  try {
+    store.insert(selected);
+    store.add([{session:'selected',role:'user',text:'Local version'}],opts);
+    store.add([{session:'another',role:'user',text:'Newer version'}],opts);
+  } finally { store.close(); }
+  const before = readFileSync(file);
+  for (const [flag,expected] of [['--local-only','Local version'],['--remote-only','Remote version']]) {
+    const filters = [flag,'--device',device,'--session',selected.sessionId];
+    const {config} = JSON.parse(run(['restore-config','claude','--project',project,...filters]).stdout);
+    const args = config.hooks.SessionStart[0].hooks[0].command.split(' ');
+    assert.deepEqual(args,['hecue','restore','claude',encoded,flag,
+      '--device64=' + Buffer.from(device).toString('base64url'),'--session=' + selected.sessionId]);
+    const actual = run(args.slice(1),startup).stdout;
+    assert.equal(actual,run(['restore','claude','--project',project,...filters],startup).stdout);
+    const text = JSON.parse(actual).hookSpecificOutput.additionalContext;
+    assert.deepEqual(JSON.parse(text.split('\n')[2]).messages.map(m=>m.text),[expected]);
+  }
+  assert.deepEqual(readFileSync(file),before);
+});
+
+test('CLI device names must be selectable by the generated restore command', t => {
+  const { home,run } = profile(t);
+  for (const args of [['init','--device','\u200b'],['setup','--no-open','--port','65536','--device','left\u202eright']]) {
+    assert.match(run(args,'',1).stderr,/--device label/);
+  }
+  assert.deepEqual(readdirSync(home),[]);
+  const device = '💻 Studio & $USER';
+  assert.equal(run(['init','--device','  ' + device + '  ']).stdout.trim(),'Device: ' + device);
+  const fragment = run(['restore-config','cursor','--project',project,'--device',device]).stdout;
+  assert.ok(fragment.includes('--device64=' + Buffer.from(device).toString('base64url')));
+});
+
 test('invalid configuration fails before creating a profile or printing a usable command', t => {
   const { home,run } = profile(t);
   for (const args of [['__proto__','--project',project],['codex'],['claude','--project',' '],
-    ['cursor','--project','first\nsecond'],['codex','--project','x'.repeat(129)],['cursor',encoded]]) {
+    ['cursor','--project','first\nsecond'],['codex','--project','x'.repeat(129)],['cursor',encoded],
+    ['cursor','--project',project,'--session','wrong'],['codex','--project',project,'--device',''],
+    ['claude','--project',project,'--remote-only','--local-only']]) {
     const result = run(['restore-config',...args],'',1);
     assert.equal(result.stdout,'');
     assert.match(result.stderr,/Hecue:/);
@@ -96,6 +136,11 @@ test('restore fails quietly on invalid labels and untrusted stdin without exposi
     [['restore','codex',encoded + '='],startup],
     [['restore','codex','--project64=' + Buffer.from(project).toString('base64').replace(/=+$/,'')],startup],
     [[...valid,'--project',project],startup],
+    [[...valid,'--local-only','--remote-only'],startup],
+    [[...valid,'--device64='],startup],
+    [[...valid,'--device64=V29ya3N0YXRpb24='],startup],
+    [[...valid,'--device','Laptop','--device64=V29ya3N0YXRpb24'],startup],
+    [[...valid,'--session',''],startup],
     [valid,{ ...startup,source:'resume' }],
     [valid,'{"private-payload":bad-json}'],
     [valid,{ ...startup,input:'private-payload' + 'x'.repeat(1024*1024) }],

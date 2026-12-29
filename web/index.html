@@ -310,6 +310,7 @@
     <div id="pair-linked" hidden>
       <div class="peer">
         <span data-icon="computers"></span>
+        <small data-text="pairedAs"></small>
         <strong id="peer-name"></strong>
         <small id="peer-state"></small>
       </div>
@@ -340,6 +341,16 @@
       <h2 id="sync-title" data-text="syncTitle"></h2>
       <button class="icon-button dismiss" data-icon="close" data-label="close" autofocus></button>
     </div>
+    <div id="device-settings" hidden>
+      <label for="device-name" data-text="deviceName"></label>
+      <div class="field">
+        <input id="device-name" maxlength="128" autocomplete="off" spellcheck="false" dir="auto"
+          aria-describedby="device-name-hint device-name-status">
+        <button id="save-device-name" class="secondary" data-text="saveName" disabled></button>
+      </div>
+      <p class="hint" id="device-name-hint" data-text="deviceNameHint"></p>
+      <p id="device-name-status" role="status" hidden></p>
+    </div>
     <div id="sync-report"></div>
     <button class="primary connect-action" aria-haspopup="dialog" hidden>
       <span data-icon="computers"></span><span class="pair-name" data-text="pair"></span>
@@ -359,7 +370,7 @@
       <h2 id="restore-title" data-text="autoRestore"></h2>
       <button class="icon-button dismiss" data-icon="close" data-label="close" autofocus></button>
     </div>
-    <p data-text="restoreIntro"></p>
+    <p id="restore-intro" data-text="restoreIntro"></p>
     <div id="restore-rules"></div>
     <p id="restore-empty" class="hint" data-text="restoreEmpty" hidden></p>
     <div id="restore-options">
@@ -368,23 +379,58 @@
         <label><span data-text="restoreClient"></span><select id="restore-tool">
           <option value="codex">Codex</option><option value="claude">Claude Code</option><option value="cursor">Cursor</option>
         </select></label>
+        <label id="restore-scope-field"><span data-text="restoreScope"></span><select id="restore-scope">
+          <option value="remote" data-text="remoteScope"></option>
+          <option value="local" data-text="localScope"></option>
+          <option value="all" data-text="allScope"></option>
+          <option value="device" data-text="deviceScope"></option>
+        </select></label>
+        <label id="restore-device-field" hidden><span data-text="restoreDevice"></span><select id="restore-device"></select></label>
+        <label class="restore-wide"><span data-text="restoreSession"></span><select id="restore-session"></select></label>
       </div>
+      <p class="hint" id="restore-device-hint" data-text="deviceScopeHint" hidden></p>
       <div class="flow-row">
-        <label><input type="checkbox" id="restore-remote" checked> <span data-text="remoteScope"></span></label>
+        <button class="quiet" id="restore-more" data-text="restoreNextPage" hidden></button>
         <button class="secondary" id="preview-restore" data-text="restorePreview"></button>
       </div>
       <p class="hint" data-text="restoreCursor" id="restore-cursor" hidden></p>
       <p id="restore-info" role="status"></p>
       <div id="restore-result" hidden>
-        <pre id="restore-text" tabindex="0"></pre>
-        <button class="quiet" id="copy-restore" data-icon="copy"><span data-text="copy"></span></button>
-        <p class="hint" data-text="restoreRisk"></p>
-        <button class="primary" id="enable-restore" data-text="restoreEnable" hidden></button>
-        <details id="restore-cli">
-          <summary data-text="restoreCli"></summary>
-          <p class="hint" data-text="restoreMerge"></p><code id="restore-path"></code>
-          <pre id="restore-config" tabindex="0"></pre>
-        </details>
+        <section id="restore-warning" hidden>
+          <strong data-text="restoreNewer"></strong>
+          <div id="newer-origin"></div>
+          <p data-text="restoreWarning"></p>
+          <button class="quiet" id="compare-newer" data-text="compareNewer"></button>
+        </section>
+        <div id="restore-columns">
+          <section>
+            <h3><span data-text="restoreSelected"></span> · <span id="selected-tool"></span></h3>
+            <pre id="restore-text" tabindex="0"></pre>
+          </section>
+          <section id="restore-alternative" hidden>
+            <h3><span data-text="newerPreview"></span> · <span id="newer-tool"></span></h3>
+            <pre id="newer-text" tabindex="0"></pre>
+          </section>
+        </div>
+        <div id="restore-decision" hidden>
+          <p class="hint" data-text="restoreCompareHint"></p>
+          <div class="flow-row">
+            <button class="quiet" id="keep-choice" data-text="keepChoice"></button>
+            <button class="secondary" id="use-newer" data-text="chooseNewer"></button>
+          </div>
+        </div>
+        <div id="restore-actions">
+          <button class="quiet" id="copy-restore" data-icon="copy"><span data-text="copy"></span></button>
+          <p class="hint" id="restore-mode"></p>
+          <p class="hint" data-text="restoreRisk"></p>
+          <button class="primary" id="enable-restore" data-text="restoreEnable" hidden></button>
+          <details id="restore-cli">
+            <summary data-text="restoreCli"></summary>
+            <p id="restore-pinned-cli" class="hint" data-text="restorePinnedCli" hidden></p>
+            <p class="hint" data-text="restoreMerge"></p><code id="restore-path"></code>
+            <pre id="restore-config" tabindex="0"></pre>
+          </details>
+        </div>
       </div>
     </div>
     <p id="restore-status" role="status"></p>

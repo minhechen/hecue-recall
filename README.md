@@ -47,11 +47,21 @@ Check **Sync → Start Hecue at login** on each computer to keep syncing in the 
 
 ## Give a new chat the last few messages
 
-1. On the receiving computer, open **Auto-restore** in Hecue Desktop. Choose `Orbit` and **Claude Code**. Select **Received only** to skip local messages, then **Preview**.
+1. On the receiving computer, open **Auto-restore** in Hecue Desktop v0.3.3. Choose `Orbit` and **Claude Code**. Select **Received only** to skip local messages, then **Preview**.
 2. Click **Choose folder and enable**. Pick the exact folder where you start Claude Code. Review and approve the startup hook in your local client settings.
 3. Restart Claude Code, approve the hook if prompted and start a **new chat** in that folder. Ask your follow-up. The same setup works with supported versions of Codex and Cursor.
 
 Auto-restore is off by default. Each new chat can receive up to six messages from the newest matching conversation in the last seven days. Your model provider may receive those excerpts. Conversations from different repositories can share a label, so check the preview. [Try a harmless example, check client limits or disable a rule](docs/restore.md).
+
+### Choose a device or conversation in the current source
+
+These options postdate v0.3.3. Run `npm run setup` from the checkout to preview and compare, or [build Desktop](desktop/README.md#build-and-test) to enable restoration.
+
+- **Choose a source.** The conversation list shows the device and whether the message was local or received. Under **Auto-restore**, choose this computer, received messages, all devices or one other device. The last option includes messages received from any device with the chosen name. Renaming this computer under **Sync** affects new messages and new pairings only.
+- **Check for updates.** If a newer message exists under the same project label, choose **Compare locally** to review both excerpts. Hecue checks timestamps only. Comparing sends nothing to a model and leaves the choice to you.
+- **Use one chat once.** Open it in Desktop, select **Use in next chat**, review the preview and choose a folder. Chats older than seven days qualify within your retention period. Desktop checks the preview fingerprint at startup. If the excerpt changes or expires, Desktop sends nothing until you confirm a fresh preview or choose **Remove**. After one use or removal, any previous automatic rule resumes.
+
+[How Desktop checks your preview](docs/restore.md#use-one-conversation-once-in-desktop) · [CLI examples](docs/restore.md#cli-filters-in-the-current-source) (installed CLI hooks keep running until removed)
 
 ## Use the browser and CLI instead
 

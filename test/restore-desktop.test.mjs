@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import {
   existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync,
   symlinkSync, unlinkSync, writeFileSync,
@@ -10,6 +11,7 @@ import {
   attachRestore, disableRestore, enableRestore, entryFor, hookFile, localWorkspacePath, sessionResponse,
 } from '../desktop/restore.mjs';
 import { eventFor, openRestoreReader, openStore } from '../src/store.mjs';
+import { restoreContext } from '../src/restore.mjs';
 
 const config = file => JSON.parse(readFileSync(file,'utf8'));
 const event = (source, folder) => source === 'cursor'
@@ -294,4 +296,131 @@ test('only a visible main frame can request a rule and both picker and confirmat
   accepted = true;
   await run(frame,revoke);
   assert.equal(response(),null);
+});
+
+function choose(store, scope) {
+  const preview = restoreContext(store,{project:'Orbit',...scope});
+  return {...scope,sessionId:preview.id,previewKey:createHash('sha256').update(preview.text).digest('hex')};
+}
+
+test('desktop rules restrict each turn by origin and device even when a hook supplies other options', t => {
+  const {store,file,enable,response} = fixture(t);
+  store.insert(eventFor({session:'remote',role:'user',text:'another device',at:new Date().toISOString()},
+    {source:'claude',project:'Orbit',device:'Office'}));
+  enable({remoteOnly:true,device:'Example'});
+  const actual = text(response(undefined,{device:'Office',remoteOnly:false,sessionId:'a'.repeat(64)}));
+  assert.match(actual,/remote design/);
+  assert.doesNotMatch(actual,/local design|another device/);
+  assert.doesNotMatch(readFileSync(file,'utf8'),/Example"|remote design|Office/);
+  enable({localOnly:true});
+  assert.match(text(response()),/local design/);
+  for (const bad of [{device:'Example'}, {remoteOnly:true,device:'Unknown'},
+    {remoteOnly:true,localOnly:true}, {sessionId:'bad'}]) assert.throws(() => enable(bad));
+  assert.match(text(response()),/local design/);
+});
+
+for (const source of ['codex','claude','cursor']) {
+  test(source + ' selects one exact conversation once, then resumes the previous local rule', t => {
+    const {store,other,folder,file,enable,response,rules} = fixture(t,source);
+    enable({localOnly:true});
+    const once = choose(store,{remoteOnly:true,device:'Example'});
+    enable(once);
+    assert.equal(rules().length,2);
+    assert.ok(rules().every(r=>!r.project),'Older hook versions cannot broaden a narrow rule');
+    assert.ok(!readFileSync(file,'utf8').includes(once.sessionId));
+    assert.equal(response(other),null);
+    assert.equal(response(folder,{source:'resume'}),null);
+    assert.equal(response(folder,{agent_id:'child'}),null);
+    assert.equal(response(folder,{session_id:'remote',conversation_id:'remote'}),null);
+    const settings = JSON.stringify(rules());
+    assert.match(text(response()),/remote design/);
+    assert.match(text(response(folder,{session_id:'next',conversation_id:'next'})),/local design/);
+    assert.equal(JSON.stringify(rules()),settings);
+    enable({folder:other,remoteOnly:true});
+    assert.equal(rules().length,2);
+    assert.match(text(response(other)),/remote design/);
+  });
+}
+
+test('a changed, missing or expired selection blocks automatic fallback until explicitly removed', t => {
+  const {store,enable,rules,response} = fixture(t);
+  enable({localOnly:true});
+  const once = choose(store,{remoteOnly:true});
+  for (const overrides of [{previewKey:undefined},{previewKey:'a'.repeat(64)},{project:'Atlas'}]) {
+    assert.throws(() => enable({...once,...overrides}),{issue:'stale'});
+  }
+  enable(once);
+  store.insert(eventFor({session:'remote',role:'user',text:'new unreviewed content'},
+    {source:'claude',project:'Orbit',device:'Example'}));
+  assert.equal(response(),null);
+  const refresh = choose(store,{remoteOnly:true});
+  enable(refresh);
+  assert.equal(rules().length,2);
+  const selector = {id:once.sessionId};
+  store.deleteSelection(selector,store.previewDeletion(selector).fingerprint);
+  assert.equal(response(),null);
+  disableRestore(store,rules()[0].id);
+  assert.match(text(response()),/local design/);
+  store.insert(eventFor({session:'archive',role:'user',text:'historic',
+    at:new Date(Date.now()-9*86_400_000).toISOString()},
+    {source:'claude',project:'Orbit',device:'Example'}));
+  const archived = store.sessions({q:'historic'}).sessions[0].id;
+  enable(choose(store,{remoteOnly:true,sessionId:archived}));
+  store.set('retentionDays','2');
+  assert.equal(response(),null);
+});
+
+test('two overlapping startups cannot claim the same preview, and a lost ticket never falls back', t => {
+  const {home,folder,store,reader,enable,rules,response} = fixture(t);
+  enable({localOnly:true});
+  const once = choose(store,{remoteOnly:true});
+  enable(once);
+  // Model a second hook claiming the ticket while this one reads its rows.
+  const interrupted = {...reader,recentThread(options) {
+    const rows = reader.recentThread(options);
+    assert.match(text(response()),/remote design/);
+    return rows;
+  }};
+  assert.equal(sessionResponse(interrupted,'codex',event('codex',folder)),null);
+  enable(once);
+  unlinkSync(join(home,'restore-' + rules()[0].id + '.pending'));
+  assert.equal(response(),null);
+  disableRestore(store,rules()[0].id);
+  assert.match(text(response()),/local design/);
+});
+
+test('single-use IPC confirmation rechecks the preview and retires only its own spent hook', async t => {
+  const {home,store,folder,file,response} = fixture(t,'cursor');
+  const frame = {}, page = 'http://127.0.0.1:50000/';
+  let invoke, update = true, confirmation;
+  const win = { isVisible:() => true, isDestroyed:() => false, webContents:{
+    mainFrame:frame,getURL:() => page,ipc:{handle(name,fn) { invoke=fn; }},
+  }};
+  const run = request => invoke({senderFrame:frame},request);
+  const input = () => ({action:'enable',source:'cursor',project:'Orbit',...choose(store,{remoteOnly:true,device:'Example'})});
+  attachRestore(win,page,store,home,{
+    async showOpenDialog() { return {canceled:false,filePaths:[folder]}; },
+    async showMessageBox(_,opts) {
+      confirmation = opts;
+      if (update) store.insert(eventFor({session:'remote',role:'assistant',text:'newer answer'},
+        {source:'codex',project:'Orbit',device:'Example'}));
+      return {response:1};
+    },
+  });
+  const request = input();
+  assert.equal((await run(request)).issue,'stale');
+  assert.match(confirmation.message,/once/);
+  assert.match(confirmation.detail,/Example/);
+  assert.ok(confirmation.detail.includes(request.sessionId.slice(0,12)));
+  assert.equal(existsSync(file),false);
+  update = false;
+  const result = await run(input());
+  assert.equal(result.issue,'queued');
+  assert.equal(result.rules[0].sessionId,request.sessionId);
+  assert.equal(result.rules[0].stale,false);
+  assert.doesNotMatch(JSON.stringify(result),/previewKey|--hecue-restore|newer answer/);
+  assert.match(text(response()),/newer answer/);
+  assert.equal(response(),null);
+  assert.deepEqual((await run({action:'list'})).rules,[]);
+  assert.equal(config(file).hooks.sessionStart,undefined);
 });

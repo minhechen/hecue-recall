@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
-import { restoreContext } from '../src/restore.mjs';
+import { restoreContext, validateSelection } from '../src/restore.mjs';
 import { eventFor, openRestoreReader, openStore } from '../src/store.mjs';
 import { syncStore } from '../src/sync-store.mjs';
 
@@ -36,9 +36,80 @@ test('restore requires a bounded, exact project scope and never falls back to th
   }
   for (const label of ['orbit',' Orbit','Orbit ','%',"' OR 1=1 --"]) assert.equal(read(db,{project:label}),null);
   for (const opts of [{limit:0}, {limit:11}, {limit:1.2}, {maxAgeDays:0}, {maxAgeDays:366},
-    {maxAgeDays:NaN}, {remoteOnly:'false'}, {excludeSession:''}, {excludeSession:['chat']}]) {
+    {maxAgeDays:NaN}, {maxAgeDays:null}, {includeOlder:1}, {remoteOnly:'false'}, {excludeSession:''}, {excludeSession:['chat']}]) {
     assert.throws(() => read(db,opts), /options/);
   }
+});
+
+test('restore rejects ambiguous, malformed or empty selectors before reading the archive', () => {
+  const id = 'f'.repeat(64);
+  const valid = { sessionId:id, device:'小周的电脑', remoteOnly:true };
+  assert.deepEqual(validateSelection({ project, source:'codex', ...valid }),valid);
+  for (const invalid of [null, {}, false, 1, [], '', ' ', '\u202e', 'x\n', '\ud800', 'a'.repeat(129)]) {
+    assert.throws(() => validateSelection({ device:invalid }), /options/);
+    assert.throws(() => validateSelection({ sessionId:invalid }), /options/);
+  }
+  for (const opts of [{remoteOnly:true,localOnly:true}, {localOnly:1}, {localOnly:null}, {sessionId:[id]},
+    {sessionId:id.toUpperCase()}, {sessionId:id.slice(1)}, {sessionId:id + 'f'}]) {
+    assert.throws(() => read(null,opts), /options/);
+  }
+});
+
+test('a device and message origin constrain both the chosen thread and every included turn', t => {
+  const db = memory(t);
+  const shared = eventFor(row('shared','remote from laptop',6),options);
+  const studio = { ...options,device:'Studio' };
+  db.insert(shared);
+  db.add([row('shared','local with the same label',5)],options);
+  db.insert(eventFor(row('shared','remote from studio',4),studio));
+  db.add([row('unrelated','newer local',3)],studio);
+  db.insert(eventFor(row('elsewhere','latest remote',2),studio));
+  db.set('device','New local name');
+  const pinned = { sessionId:shared.sessionId };
+  const texts = opts => read(db,opts)?.messages.map(m => m.text);
+  assert.deepEqual(texts({ localOnly:true }),['newer local']);
+  assert.deepEqual(texts({ device:'Laptop',remoteOnly:true }),['remote from laptop']);
+  assert.deepEqual(texts({ device:'Laptop',localOnly:true }),['local with the same label']);
+  assert.deepEqual(texts({ ...pinned,device:'Laptop' }),['remote from laptop','local with the same label']);
+  assert.deepEqual(texts({ ...pinned,remoteOnly:true }),['remote from laptop','remote from studio']);
+  assert.deepEqual(texts({ ...pinned,device:'Studio',remoteOnly:true }),['remote from studio']);
+  assert.equal(read(db,{ ...pinned,device:'Studio',localOnly:true }),null);
+  assert.equal(read(db,{ ...pinned,project:'Another project' }),null);
+  assert.equal(read(db,{ ...pinned,excludeSession:'shared' }),null);
+  for (const device of ['laptop',' Laptop','Laptop ','%',"' OR 1=1 --"]) assert.equal(read(db,{device}),null);
+  assert.equal(read(db,pinned).origin,'received');
+  assert.equal(read(db,{ ...pinned,device:'Laptop' }).origin,'local');
+  assert.doesNotMatch(read(db,pinned).text,/"origin"/);
+  const scope = {id:shared.sessionId};
+  db.deleteSelection(scope,db.previewDeletion(scope).fingerprint);
+  assert.equal(read(db,pinned),null);
+});
+
+test('origin reflects the newest visible message even if the last row cleans to empty text', t => {
+  const db = memory(t);
+  db.insert(eventFor(row('shared','earlier decision',3),options));
+  db.add([row('shared','\u202e',1)],options);
+  assert.equal(read(db).origin,'received');
+});
+
+test('an explicit conversation can be older than a week but cannot override age, retention or echo exclusion', t => {
+  const db = memory(t);
+  const old = eventFor(row('archived','last month',30 * 1440),options);
+  const pinned = { sessionId:old.sessionId };
+  db.insert(old);
+  db.insert(eventFor(row('archived','older still',400 * 1440),options));
+  db.insert(eventFor(row('archived','<hecue-context>echo',1),options));
+  db.insert(eventFor(row('archived','future',-10),options));
+  assert.equal(read(db),null);
+  assert.equal(read(db,{device:'Laptop'}),null);
+  assert.deepEqual(read(db,{includeOlder:true}),read(db,pinned));
+  assert.deepEqual(read(db,pinned).messages.map(m => m.text),['older still','last month']);
+  assert.equal(read(db,{...pinned,maxAgeDays:10}),null);
+  db.set('retentionDays','60');
+  assert.deepEqual(read(db,pinned).messages.map(m => m.text),['last month']);
+  db.set('retentionDays','7');
+  assert.equal(read(db,pinned),null);
+  assert.equal(read(db,{includeOlder:true}),null);
 });
 
 test('restore selects one latest thread across tools and returns its last turns in chronological order', t => {

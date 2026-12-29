@@ -48,7 +48,7 @@ test('read-only dashboards cannot be upgraded by sending setup headers', async t
   await get('setup', 404);
   await get('pair',404);
   for (const route of ['setup/preview', 'setup/import', 'privacy/preview', 'privacy/delete', 'privacy/retention',
-    'pair/host','pair/join','pair/confirm','capture/enable','capture/disable','restore/preview','projects/policy']) {
+    'pair/host','pair/join','pair/confirm','capture/enable','capture/disable','restore/preview','restore/options','projects/policy']) {
     await post(route, {}, 405);
   }
   assert.equal(store.status().messages, 1);
@@ -89,6 +89,111 @@ test('preview requires local authorization and cannot install a rule or mix proj
   assert.equal(hook.file,'.claude/settings.local.json');
   assert.equal((await post(route,{...input,remoteOnly:true})).context,null);
   assert.ok(!store.setting('desktopRestoreV1'));
+});
+
+test('the restore picker and comparison distinguish a received proposal from a later local change',async t => {
+  const {store,post,get} = await dashboard(t);
+  const at = seconds => new Date(Date.now()-seconds*1000).toISOString();
+  const remote = eventFor(row('proposal','Use an offline map',at(80)),options);
+  store.insert(remote);
+  // Same display name on both computers. A title or snippet from the
+  // wrong origin would be misleading even when the final hook is correct.
+  store.add([row('revision','Keep maps online',at(40))],{...options,source:'cursor'});
+  store.add([row('other','Unrelated project',at(20))],{...options,project:'Atlas'});
+  const input = {project,source:'claude',remoteOnly:true,device:options.device};
+  assert.deepEqual(await post('restore/options',{project,namesOnly:true}),{devices:[options.device]});
+  await post('restore/options',{project,namesOnly:1},400);
+  const choices = await post('restore/options',input);
+  assert.deepEqual(choices.devices,[options.device]);
+  assert.equal(choices.total,1);
+  assert.equal(choices.sessions[0].id,remote.sessionId);
+  assert.doesNotMatch(JSON.stringify(choices),/Keep maps online|Unrelated project/);
+  const {context,hook,newer,previewKey} = await post('restore/preview',{...input,checkNewer:true});
+  assert.match(previewKey,/^[a-f0-9]{64}$/);
+  assert.match(context.text,/offline map/);
+  assert.equal(newer.source,'cursor');
+  assert.equal(newer.origin,'local');
+  assert.doesNotMatch(JSON.stringify({context,hook,newer}),/Keep maps online|Unrelated project/);
+  assert.equal((await post('restore/preview',input)).newer,undefined);
+  const other = await post('restore/preview',{project,source:'claude',localOnly:true,
+    sessionId:newer.id,checkNewer:true});
+  assert.match(other.context.text,/Keep maps online/);
+  assert.doesNotMatch(other.context.text,/offline map|Unrelated project/);
+  assert.equal(other.newer,undefined);
+  assert.equal((await post('restore/preview',{...input,sessionId:newer.id})).context,null);
+  assert.equal((await post('restore/preview',{...input,device:'missing'})).context,null);
+  assert.equal((await post('restore/preview',{...input,project:'Atlas',sessionId:remote.sessionId})).context,null);
+  await post('restore/preview',{...input,localOnly:true},400);
+  await post('restore/options',{...input,project:''},400);
+  await post('restore/options',input,403,{});
+  const list = (await get('sessions?project='+project)).sessions;
+  assert.deepEqual(list.map(s=>s.origin),['local','received']);
+  assert.equal(list[1].matchedAt,remote.at);
+  assert.ok(!store.setting('desktopRestoreV1'));
+});
+
+test('a mixed conversation never leaks its other turns into a filtered list or preview',async t => {
+  const {store,post,get} = await dashboard(t);
+  const at = seconds => new Date(Date.now()-seconds*1000).toISOString();
+  store.add([row('mixed','local title',at(120))],options);
+  const remote = eventFor(row('mixed','searchable remote',at(90)),{...options,device:'Home'});
+  store.insert(remote);
+  store.add([row('mixed','local update',at(60))],options);
+  const filters = {project,source:'codex',remoteOnly:true,sessionId:remote.sessionId};
+  const choices = await post('restore/options',filters);
+  assert.doesNotMatch(JSON.stringify(choices),/local title|local update/);
+  const selected = await post('restore/preview',{...filters,checkNewer:true});
+  assert.equal(selected.newer.id,remote.sessionId);
+  assert.equal(selected.newer.origin,'local');
+  assert.deepEqual(selected.context.messages.map(m=>m.text),['searchable remote']);
+  const hit = (await get('sessions?q=searchable')).sessions[0];
+  assert.equal(hit.origin,'received');
+  assert.equal(hit.device,'Home');
+  assert.equal(hit.matchedAt,remote.at);
+});
+
+test('the picker skips restored echoes and restricts a comparison to the selected sender',async t => {
+  const {store,post,get} = await dashboard(t);
+  const add = (device,session,text,age) => {
+    const at = new Date(Date.now()-age*1000).toISOString();
+    store.insert(eventFor(row(session,text,at),{...options,device}));
+  };
+  add('Laptop','shared','Draft on laptop',80);
+  add('Studio','shared','Revision on desktop',60);
+  add('Laptop','shared','<hecue-context> echoed revision',40);
+  add('Laptop','echo','<hecue-context> only',20);
+  const input = {project,source:'cursor',remoteOnly:true,device:'Laptop'};
+  assert.equal((await get('sessions')).total,2);
+  const page = await post('restore/options',input);
+  assert.equal(page.total,1);
+  assert.equal(page.sessions[0].snippet,'Draft on laptop');
+  const {context,newer} = await post('restore/preview',{...input,sessionId:page.sessions[0].id,checkNewer:true});
+  assert.equal(newer.device,'Studio');
+  assert.equal(newer.id,context.id);
+  assert.deepEqual(context.messages.map(m=>m.text),['Draft on laptop']);
+  const other = await post('restore/preview',{...input,device:newer.device,sessionId:newer.id});
+  assert.deepEqual(other.context.messages.map(m=>m.text),['Revision on desktop']);
+});
+
+test('picking older conversations paginates within the project and respects retention',async t => {
+  const {store,post} = await dashboard(t);
+  const day = 86400000;
+  const rows = Array.from({length:41},(_,i) => row(String(i),'chat '+i,new Date(Date.now()-(i+8.5)*day).toISOString()));
+  store.add(rows,options);
+  const input = {project,source:'cursor',localOnly:true};
+  const page = await post('restore/options',input);
+  assert.equal(page.total,41);
+  assert.equal(page.sessions.length,40);
+  const last = await post('restore/options',{...input,offset:40});
+  assert.equal(last.sessions.length,1);
+  const pinned = {...input,sessionId:last.sessions[0].id,checkNewer:true};
+  assert.equal((await post('restore/preview',input)).context,null);
+  const old = await post('restore/preview',pinned);
+  assert.match(old.context.text,/chat 40/);
+  assert.equal(old.newer.id,page.sessions[0].id);
+  store.set('retentionDays','12');
+  assert.equal((await post('restore/preview',pinned)).context,null);
+  assert.equal((await post('restore/options',input)).total,4);
 });
 
 test('two fresh dashboards pair and display a new prompt before the reply, leaving old transcripts private', async t => {

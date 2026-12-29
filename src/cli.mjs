@@ -34,8 +34,11 @@ const help = 'Hecue ' + version + '\n' + [
   '    [--confirm FINGERPRINT]               Apply only the previewed deletion',
   '  hecue mcp [--project P]                 Read-only MCP on stdio [--demo]',
   '  hecue recall --project P                Emit a SessionStart hook with recent excerpts',
-  '  hecue restore-config SOURCE --project P Print a project hook for new chats [--remote-only]',
-  '  hecue restore SOURCE --project P        Read a startup event on stdin [--remote-only]',
+  '  hecue restore-config SOURCE --project P Print a project hook for new chats',
+  '  hecue restore SOURCE --project P        Read a startup event on stdin',
+  '    [--remote-only | --local-only]        Limit either restore command to received or local messages',
+  '    [--device D]                          Filter messages by exact device label',
+  '    [--session ID]                        Pin a Hecue conversation, including history older than 7 days',
   '  hecue keygen                            Print a fresh random key once',
   '  hecue sync DIR_OR_URL [--watch]         Pull and push encrypted messages',
   '  hecue relay --dir DIR [--port 47822]    Run a private relay on loopback',
@@ -116,7 +119,8 @@ async function main() {
   const { values: o, positionals: [cmd, arg, input, ...extra] } = parseArgs({
     allowPositionals: true, options: {
       help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' },
-      'remote-only': { type:'boolean' }, project64: { type:'string' },
+      'remote-only': { type:'boolean' }, 'local-only': { type:'boolean' },
+      project64: { type:'string' }, device64: { type:'string' }, session: { type:'string' },
       'no-open': { type: 'boolean' }, 'dry-run': { type: 'boolean' }, watch: { type: 'boolean' }, json: { type: 'boolean' }, demo: { type: 'boolean' },
       ...Object.fromEntries(['device','source','project','home','host','port','dir','interval','limit','offset','match','namespace','days','confirm'].map(k => [k, { type: 'string' }]))
     }
@@ -134,7 +138,8 @@ async function main() {
     init: ['device'], serve: ['port','demo'], demo: ['port'], import: ['project','namespace','dry-run','watch','interval'],
     hook: ['project'], search: ['project','source','device','limit','offset','match','json','demo'],
     show: ['project','json','demo'], status: ['demo'], mcp: ['project','demo'], recall: ['project'],
-    restore: ['project','project64','remote-only'], 'restore-config': ['project','remote-only'],
+    restore: ['project','project64','remote-only','local-only','device','device64','session'],
+    'restore-config': ['project','remote-only','local-only','device','session'],
     keygen: [], sync: ['watch','interval'], relay: ['host','port','dir']
   };
   if (!Object.hasOwn(allowed, cmd)) throw new Error('Unknown command. Try --help');
@@ -157,7 +162,11 @@ async function main() {
     if (!o.dir) throw new Error('Choose a private relay storage directory with --dir');
     return listen(createRelay({ token, purgeToken, dir: o.dir }), o.host || '127.0.0.1', Number(o.port ?? 47822));
   }
-  const { openStore, sources } = await import('./store.mjs');
+  const { openStore, sources, validDeviceLabel } = await import('./store.mjs');
+  if (cmd === 'init' || (cmd === 'setup' && o.device !== undefined)) {
+    if (!validDeviceLabel(o.device)) throw new Error('Provide a valid --device label');
+    o.device = o.device.trim();
+  }
   if (cmd === 'import' || cmd === 'hook') {
     if (!sources.includes(arg)) throw new Error('Expected source codex, claude or cursor');
     if (o.namespace !== undefined) o.namespace = required(o.namespace, '--namespace label');
@@ -165,15 +174,19 @@ async function main() {
   const path = resolve(o.home || process.env.HECUE_HOME || join(homedir(), '.hecue'), 'history.sqlite');
   if (cmd === 'restore' || cmd === 'restore-config') {
     const { readHook, restoreCommand } = await import('./restore-command.mjs');
-    if (o.project64 !== undefined) {
-      const label = Buffer.from(o.project64,'base64url').toString('utf8');
-      if (o.project !== undefined || Buffer.from(label).toString('base64url') !== o.project64) throw new Error('Invalid project');
-      o.project = label;
+    function readLabel(name) {
+      const encoded = o[name + '64'];
+      if (encoded === undefined) return o[name];
+      const label = Buffer.from(encoded,'base64url').toString('utf8');
+      if (o[name] !== undefined || Buffer.from(label).toString('base64url') !== encoded) throw new Error('Invalid ' + name);
+      return label;
     }
-    const project = required(o.project,'--project label');
+    const project = readLabel('project');
+    required(project,'--project label');
     const remoteOnly = !!o['remote-only'];
+    const filters = { localOnly:!!o['local-only'], device:readLabel('device'), sessionId:o.session };
     if (cmd === 'restore-config') {
-      return console.log(JSON.stringify(restoreCommand(arg,project,remoteOnly),null,2));
+      return console.log(JSON.stringify(restoreCommand(arg,project,remoteOnly,filters),null,2));
     }
     const { restoreHook } = await import('./restore-hook.mjs');
     const { openRestoreReader } = await import('./store.mjs');
@@ -181,7 +194,7 @@ async function main() {
     if (!existsSync(path)) return console.log('{}');
     const reader = openRestoreReader(path);
     try {
-      console.log(JSON.stringify(restoreHook(reader,arg,payload,{project,remoteOnly}) || {}));
+      console.log(JSON.stringify(restoreHook(reader,arg,payload,{project,remoteOnly,...filters}) || {}));
     } finally { reader.close(); }
     return;
   }
@@ -197,7 +210,7 @@ async function main() {
       case 'setup': {
         const { createDashboard } = await import('./server.mjs');
         const { openBrowser } = await import('./setup.mjs');
-        if (o.device !== undefined) store.set('device', required(o.device, '--device label'));
+        if (o.device !== undefined) store.set('device', o.device);
         const setupToken = randomBytes(32).toString('base64url');
         const server = createDashboard(store, { token: setupToken, customHome });
         store.applyRetention();
@@ -230,7 +243,7 @@ async function main() {
         return;
       }
       case 'init':
-        store.set('device', required(o.device, '--device label'));
+        store.set('device', o.device);
         console.log('Device:', store.setting('device'));
         return;
       case 'status':

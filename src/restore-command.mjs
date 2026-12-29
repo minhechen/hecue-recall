@@ -1,12 +1,22 @@
 import { restoreConfig } from './restore-hook.mjs';
+import { validateSelection } from './restore.mjs';
 import { readSync } from 'node:fs';
 
 // Keep labels, even labels containing shell syntax, out of generated commands.
-export function restoreCommand(source, project, remoteOnly = false) {
-  if (typeof project !== 'string' || !project.trim() || project.length > 128 || /[\x00-\x1f]/.test(project) ||
-      typeof remoteOnly !== 'boolean') throw new Error('Invalid project or scope');
-  const encoded = Buffer.from(project).toString('base64url');
-  return restoreConfig(source,'hecue restore ' + source + ' --project64=' + encoded + (remoteOnly ? ' --remote-only' : ''));
+export function restoreCommand(source, project, remoteOnly = false, filters = {}) {
+  if (typeof project !== 'string' || !project.trim() || project.length > 128 || !project.isWellFormed() ||
+      /[\x00-\x1f]/.test(project)) throw new Error('Invalid project');
+  if (!filters || typeof filters !== 'object' || Array.isArray(filters) ||
+      (filters.remoteOnly !== undefined && filters.remoteOnly !== remoteOnly)) {
+    throw new Error('Conflicting restore scope');
+  }
+  const { localOnly, device, sessionId } = validateSelection({ ...filters, remoteOnly });
+  const args = ['hecue', 'restore', source, '--project64=' + Buffer.from(project).toString('base64url')];
+  if (remoteOnly) args.push('--remote-only');
+  if (localOnly) args.push('--local-only');
+  if (device) args.push('--device64=' + Buffer.from(device).toString('base64url'));
+  if (sessionId) args.push('--session=' + sessionId);
+  return restoreConfig(source,args.join(' '));
 }
 
 const maxBytes = 1024 * 1024;

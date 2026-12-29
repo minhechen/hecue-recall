@@ -3,14 +3,41 @@
 const labels = {
   autoRestore: ['Auto-restore', '自动恢复上下文'],
   afterPair: ['Set up auto-restore for new chats', '设置新对话自动恢复'],
-  restoreIntro: ['Start a new chat with up to six messages from the latest eligible conversation in the past seven days.', '新会话启动时，从过去 7 天最近的一段匹配对话中带入最多 6 条消息。'],
-  restoreLabel: ['Project label', '项目标签'],
+  restoreIntro: ['Bring up to six messages from one conversation into a new chat.', '从一段对话中选取最多 6 条消息，带入新对话。'],
+  restoreLabel: ['Project', '项目'],
   restoreClient: ['Open new chats in', '接收上下文的工具'],
-  remoteScope: ['Received only', '仅使用其他设备同步过来的消息'],
+  restoreScope: ['Message source', '消息来源'],
+  remoteScope: ['Received only', '仅其他设备'],
+  allScope: ['All devices', '所有设备'],
+  localScope: ['This computer only', '仅本机'],
+  deviceScope: ['One other device', '指定其他设备'],
+  restoreDevice: ['Sender name', '发送设备名称'],
+  chooseSender: ['Choose a sender', '选择发送设备'],
+  noSender: ['No messages received for this project yet.', '此项目尚未收到其他设备的消息。'],
+  deviceScopeHint: ['Matches received messages by the name saved at capture. Devices with the same name share this filter.', '按接收消息中记录的设备名称筛选。同名设备的消息会一起入选。'],
+  restoreSession: ['Conversation', '对话'],
+  latestSession: ['Latest matching chat · Last 7 days', '自动选择 · 过去 7 天的最新匹配对话'],
+  restorePick: ['Use in next chat', '在下一次对话中使用'],
+  pickedChat: ['Selected conversation', '已选对话'],
+  restoreOnce: ['Choose folder for the next chat only', '选择目录，仅用于下一次新对话'],
+  onceHint: ['Desktop uses this preview once, then resumes the previous rule. If the excerpt changes, preview it again.', '桌面端仅使用本次预览一次，之后恢复原规则。若片段发生变化，请重新预览。'],
+  restorePinnedCli: ['A manual CLI hook keeps using the selected conversation until removed. For a single use, copy the preview instead.', '手动安装的命令行钩子会持续使用所选对话，直到移除。如只需一次，可以复制预览。'],
+  restoreSelected: ['Selected context', '当前选择'],
+  restoreNewer: ['Newer activity in this project', '同一项目中有更新的消息'],
+  restoreWarning: ['This context may be out of date. Only message times were compared.', '当前上下文可能已过时。此提示仅依据消息时间。'],
+  compareNewer: ['Compare locally', '在本机对比'],
+  newerPreview: ['Newer context', '较新的上下文'],
+  keepChoice: ['Keep my selection', '保留当前选择'],
+  chooseNewer: ['Select newer chat', '改用较新的对话'],
+  restoreCompareHint: ['Only the selected context will be shared. Check the source again after switching.', '仅带入选中的片段。切换后请确认新的消息来源和预览内容。'],
+  restoreChanged: ['This conversation changed. Preview it again.', '对话已变化，请重新预览。'],
+  restoreNextPage: ['Load older conversations', '加载更早的对话'],
+  restoreNoMatch: ['No available messages in this conversation match the source. Choose another source or conversation.', '所选对话中没有符合当前来源的可用消息。请更改来源或选择其他对话。'],
+  restoreAuto: ['At each new chat, use the latest matching conversation. New messages can change the selection.', '每次新建对话时自动选取最新的匹配对话，收到新消息后选择可能变化。'],
   restorePreview: ['Preview', '预览'],
   restoreEmpty: ['Import or sync a chat with a project label first.', '请先导入或同步带有项目标签的对话。'],
-  restoreMissing: ['No matching messages yet. Sync first or include local messages.', '还没有匹配的消息。请先完成同步，或取消勾选以包含本机消息。'],
-  restoreRisk: ['Future chats in the chosen folder can send new excerpts to the model provider. All chats with this label qualify, even across repositories. Use a unique label for private projects.', '所选目录下的新对话可能把最新片段发送给模型服务商。不同仓库共用同一标签时都可能入选，请为私密项目使用独立标签。'],
+  restoreMissing: ['No matching messages in the last seven days. Try another source or choose an older chat.', '近 7 天内没有匹配的消息。请更改来源或手动选择更早的对话。'],
+  restoreRisk: ['The AI client and its model provider may receive excerpts. Repositories sharing a project label can appear together.', 'AI 工具和模型服务商可能收到片段。使用相同项目标签的仓库可能一起入选。'],
   restoreEnable: ['Choose folder and enable', '选择目录并启用'],
   restoreCursor: ['Cursor may receive the excerpt after the first prompt.', 'Cursor 可能在首条提问之后才收到上下文。'],
   restoreCli: ['Advanced · CLI setup', '高级选项 · 命令行配置'],
@@ -160,6 +187,14 @@ const labels = {
   originHint: ['Shows the latest message from each device. Uploads confirm storage only. Other devices must sync to receive changes.', '时间为每台设备的最新消息时间。上传成功表示已写入同步存储，其他设备还需同步才能收到更新。'],
   directOrigin: ['Times show the latest message from each device. Open Hecue on both computers for the next sync.', '时间为每台设备的最新消息时间。两台电脑同时打开 Hecue 后会自动同步。'],
   thisDevice: ['This device', '本机'],
+  deviceName: ['This computer’s name', '本机名称'],
+  saveName: ['Save', '保存'],
+  deviceNameHint: ['New messages and new pairings use this name. Existing messages and pairings keep their original names.', '新消息和新配对使用此名称。已有消息和配对保留原名称。'],
+  deviceNameSaved: ['Device name saved.', '已保存本机名称。'],
+  deviceNameInvalid: ['Use a name with 1–128 visible characters. Avoid control characters.', '请输入 1 到 128 个字符的名称，不能只含空白或包含控制字符。'],
+  deviceNameTaken: ['A paired computer or a received message already uses this name. Choose a different name.', '此名称已用于配对电脑或收到的消息，请换一个名称。'],
+  deviceNameStale: ['The name changed elsewhere. Reopen Sync to check it.', '本机名称已在其他窗口更改。请重新打开「同步」查看。'],
+  pairedAs: ['Name at pairing', '配对时的名称'],
   connect: ['Sync with a folder or relay', '使用共享文件夹或中继同步'],
   direct: ['Direct sync', '局域网直连'],
   internet: ['Internet sync', '跨网同步'],
@@ -612,12 +647,19 @@ function renderList() {
     const summary = el('div','summary');
     summary.append(icon(session.source),el('span',null,sources[session.source]));
     if (session.project) summary.append('·',el('small',null,session.project));
-    summary.append(time(session.updatedAt));
+    summary.append(time(session.matchedAt || session.updatedAt));
+    const origin = el('div','session-origin');
+    const device = el('bdi',null,session.device);
+    device.title = session.device;
+    origin.append(icon('device'),device);
+    if (!statusInfo.demo && session.origin) {
+      origin.append(el('small',null,t(session.origin === 'local' ? 'thisDevice' : 'received')));
+    }
     const title = el('strong');
     highlight(title,session.title || t('unnamed'));
     const snippet = el('span','snippet');
     highlight(snippet,session.snippet || count(session.count));
-    b.append(summary,title,snippet);
+    b.append(summary,title,snippet,origin);
     fragment.append(b);
   }
   if (sessions.length < total) {
@@ -702,11 +744,29 @@ function renderDetail(keepScroll = false) {
     meta.append(item);
   }
   intro.append(el('h2',null,session.title || t('unnamed')),meta);
+  if (statusInfo?.management) {
+    const pick = button('restore-pick',() => {
+      const hit = sessions.find(row => row.id === session.id);
+      // A highlighted arrival can belong to an otherwise local conversation.
+      // Use the same sender the user opened, even after a background refresh.
+      const arrival = messages.find(m => m.id === transcript.arrivalId);
+      const sender = arrival?.device || (filters.device && hit?.origin === 'received' && hit.device);
+      const local = hit ? hit.origin === 'local' : messages.at(-1)?.syncState !== 'received';
+      openRestore({ id:session.id, project:session.project,
+        scope:sender ? 'device' : local ? 'local' : 'remote',
+        ...(sender && {device:sender}) });
+    },t('restorePick'),'restore');
+    pick.id = 'restore-this';
+    pick.setAttribute('aria-haspopup','dialog');
+    pick.append(t('restorePick'));
+    intro.append(pick);
+  }
   thread.append(intro);
   const matchId = sessions.find(item => item.id === session.id)?.matchId;
   for (const message of messages) {
     const user = message.role === 'user';
     const article = el('article');
+    if (message.id === transcript.arrivalId && transcript.arrivalId) article.classList.add('arrival');
     const author = el('div','author');
     const avatar = el('span',user ? 'avatar' : 'avatar model');
     avatar.append(icon(user ? 'user' : session.source));
@@ -810,7 +870,7 @@ function readSample(path) {
     const first = terms.find(term => text.includes(term)) || '';
     const start = Math.max(0,text.indexOf(first) - 55);
     const snippet = (start ? '…' : '') + hit.text.slice(start,start+240).replace(/\s+/g,' ');
-    matches.push({at:hit.at, session:{...session,snippet,matchId:hit.id}});
+    matches.push({at:hit.at, session:{...session,snippet,matchId:hit.id,device:hit.device ?? session.device,matchedAt:hit.at}});
   }
   matches.sort((a,b) => b.at.localeCompare(a.at) || a.session.id.localeCompare(b.session.id));
   const offset = Number(params.get('offset'));
@@ -860,6 +920,7 @@ async function select(id, open = false, force = false) {
   try {
     const result = await read('sessions/'+id);
     if (version !== selectionVersion) return;
+    if (same && !open && !filtered() && transcript?.arrivalId) result.arrivalId = transcript.arrivalId;
     transcript = result;
     renderDetail(same && !open);
   } catch {
@@ -1299,6 +1360,7 @@ async function openReceived() {
     return refresh(false,false,true);
   }
   const article = $('.thread').querySelectorAll('article')[index];
+  transcript.arrivalId = item.id;
   article.classList.add('arrival');
   article.tabIndex = -1;
   article.focus({preventScroll:true});
@@ -1310,6 +1372,54 @@ async function openReceived() {
 }
 $('#pair-received').onclick = $('#latest-received').onclick = openReceived;
 $('#live-details').onclick = () => $('#open-sync').click();
+
+// Keep the editor outside the live report so polling never replaces a draft.
+const deviceName = $('#device-name');
+const saveName = $('#save-device-name');
+const nameStatus = $('#device-name-status');
+function deviceFeedback(key, failed = false) {
+  nameStatus.className = failed ? 'issue' : 'hint';
+  nameStatus.textContent = key ? t(key) : '';
+  nameStatus.hidden = !key;
+}
+function loadDeviceName(name) {
+  deviceName.defaultValue = deviceName.value = name;
+  saveName.disabled = true;
+  deviceFeedback();
+}
+deviceName.oninput = () => {
+  deviceFeedback();
+  saveName.disabled = deviceName.value.trim() === deviceName.defaultValue;
+};
+deviceName.onkeydown = event => {
+  if (event.key === 'Enter' && !event.isComposing) saveName.click();
+};
+saveName.onclick = async () => {
+  if (!syncDialog.open || !statusInfo?.management || deviceName.disabled) return;
+  const name = deviceName.value;
+  if (name.length > 128 || !/[^\s\p{Default_Ignorable_Code_Point}]/u.test(name) ||
+      /[\p{Cc}\p{Cs}\p{Bidi_Control}\u2028\u2029]/u.test(name)) {
+    deviceFeedback('deviceNameInvalid',true);
+    deviceName.focus();
+    return;
+  }
+  deviceName.disabled = saveName.disabled = true;
+  try {
+    const {device} = await request('device/name',{name,previous:deviceName.defaultValue});
+    statusInfo.device = device;
+    loadDeviceName(device);
+    if (preview) clearPreview();
+    deviceFeedback('deviceNameSaved');
+    refresh(false,false,true);
+  } catch (error) {
+    saveName.disabled = false;
+    deviceFeedback(error.message === 'invalid' ? 'deviceNameTaken' :
+      error.message === 'stale' ? 'deviceNameStale' : 'failed',true);
+    if (error.message === 'stale') refresh(false,false,true);
+  } finally {
+    deviceName.disabled = false;
+  }
+};
 
 function renderSync() {
   const {sync,demo,needsToken,device,capture} = statusInfo;
@@ -1333,6 +1443,9 @@ function renderSync() {
   if (sync.purgePending) summary.push(t('purgePending'));
   label(opener,summary.join(' · '));
   if (!syncDialog.open) return;
+  $('#device-settings').hidden = !statusInfo.management;
+  if (statusInfo.management && !deviceName.disabled && deviceName.defaultValue !== device &&
+      deviceName.value === deviceName.defaultValue) loadDeviceName(device);
   const report = $('#sync-report');
   const heading = el('div','flow-row');
   heading.dataset.state = opener.dataset.state;
@@ -1353,8 +1466,8 @@ function renderSync() {
   }
   report.append(metrics);
   const details = live ? [['lastRound',live.lastSync]] : [['lastAttempt',sync.lastAttempt],['lastRound',sync.lastSuccess]];
-  details.push(['thisDevice',device]);
-  if (live?.peer) details.push(['linked',live.peer]);
+  if (!statusInfo.management) details.push(['thisDevice',device]);
+  if (live?.peer) details.push(['pairedAs',live.peer]);
   if (capture) details.push(['autoCapture',capture.rules.map(item =>
     sources[item.source] + (item.error ? ' · ' + t('captureIssue') : '')).join(', ') || t('captureOff')]);
   for (const [key,value] of details) {
@@ -1377,6 +1490,7 @@ function renderSync() {
   }
 }
 $('#open-sync').onclick = () => {
+  if (statusInfo.management && !deviceName.disabled) loadDeviceName(statusInfo.device);
   $('#sync-guide').open = statusInfo.sync.state === 'never' && !statusInfo.management;
   $('#copy-feedback').textContent = '';
   syncDialog.showModal();
@@ -1488,17 +1602,18 @@ async function applyCleanup(disable = false) {
     lockPrivacy(false);
   }
 }
-async function openRestore() {
+async function openRestore(pinned) {
   if (!statusInfo?.management) return;
   if (document.body.classList.contains('drawer')) drawer(false);
   try {
     const {showRestore} = await import('/resume.js');
     const current = await read('status');
-    showRestore({$, t, request, notice, projects:current.projects,
-      preferred:filters.project || current.latestReceived?.project || transcript?.session.project});
+    if (pinned && !current.projects.includes(pinned.project)) return notice(t('restoreChanged'));
+    showRestore({$, t, request, notice, sources, pinned, projects:current.projects,
+      preferred:pinned?.project || filters.project || current.latestReceived?.project || transcript?.session.project});
   } catch { notice(t('unavailable')); }
 }
-$('#open-restore').onclick = openRestore;
+$('#open-restore').onclick = () => openRestore();
 $('#pair-restore').onclick = () => {
   $('#finish-pair').click();
   if (!$('#pair-dialog').open) openRestore();

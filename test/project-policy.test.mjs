@@ -18,11 +18,17 @@ const chat = (sessionId, cwd, content) => json({type:'user', sessionId, cwd, mes
 
 function fixture(t) {
   const home = mkdtempSync(join(tmpdir(), 'hecue-local-project-'));
-  t.after(() => rmSync(home, { recursive:true, force:true }));
+  // Windows keeps SQLite files locked until every open handle is closed.
+  const cleanups = [];
+  t.after(() => {
+    for (const close of cleanups.reverse()) close();
+    rmSync(home, { recursive:true, force:true });
+  });
   function open() {
     const store = openStore(join(home, 'archive', 'history.sqlite'));
+    cleanups.push(() => store.close());
     const capture = createAutoCapture(store, { home, live:false });
-    t.after(() => { capture.close(); store.close(); });
+    cleanups.push(() => capture.close());
     return { store, capture, ...createSetup(store, {home}) };
   }
   function write(name, content) {

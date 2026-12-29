@@ -17,7 +17,7 @@ Choose **Same network** on one computer. Hecue creates a code for a private IPv4
 On the first computer, choose **Different networks**. Pick a bridge, review its address and choose **Show a code**. On the second computer, scan or enter that code and choose the same bridge before connecting.
 
 - **Your own bridge** (recommended) gives you control over configuration and quota. [Review the template](https://github.com/minhechen/hecue/tree/main/bridge), [deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/minhechen/hecue/tree/main/bridge) and paste the resulting `workers.dev` hostname on both computers.
-- **Free Hecue bridge** is included in the official 0.3.3 downloads. Select it on both computers to connect without entering an address. Sync may pause if the shared daily quota runs out.
+- **Free Hecue bridge** is included in the official downloads. Select it on both computers to connect without entering an address. Sync may pause if the shared daily quota runs out.
 
 Keep both computers online with Hecue running. Both connect outbound, so no router changes are needed. The bridge forwards an end-to-end TLS stream. It sees IP addresses, connection times, room identifiers and traffic sizes. It has no offline queue. A QR code cannot specify a server. Always [verify both screens](#verify-the-connection).
 
@@ -36,7 +36,7 @@ If either computer cannot reach `workers.dev`, a self-hosted bridge on that doma
 
 ### Connected but missing a conversation?
 
-Pairing exchanges saved Hecue messages and deletions across all projects. It leaves the original files alone. Two empty archives can show **Connected** and a **Last sync** time with zero messages transferred.
+Pairing exchanges saved Hecue messages and deletions across all projects. It leaves the original files alone. Two empty archives can show **Connected** with zero messages transferred. Check **This connection** for the amounts sent and received since the computers connected.
 
 1. Search Hecue on the computer where you had the chat. If it is missing, [preview and import the transcript](capture.md#find-a-recent-conversation). The recent file list only shows candidates.
 2. To test new messages, enable **Auto-capture** for the tool on the computer where you use it, then send a test question. Capture starts when you enable it. The receiver can leave it off.

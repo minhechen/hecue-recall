@@ -1,27 +1,49 @@
-## Start a new Claude Code chat with the Codex discussion from your other computer
+## Choose the exact conversation for your next chat
 
-[Mac · Apple silicon](https://github.com/minhechen/hecue/releases/download/v0.3.3/Hecue-0.3.3-mac-arm64.zip) · [Mac · Intel](https://github.com/minhechen/hecue/releases/download/v0.3.3/Hecue-0.3.3-mac-x64.zip) · [Windows · x64](https://github.com/minhechen/hecue/releases/download/v0.3.3/Hecue-0.3.3-win-x64.zip)
+You discussed a fix with Codex on your laptop. A newer chat on your desktop covers something else. Open the synced discussion in Hecue Desktop, choose **Use in next chat**, review the excerpt and select your Claude Code workspace. Confirm **Use once**, restart the client and approve the hook if prompted. Your next new chat in that folder gets the excerpt once. Your usual rule then resumes.
 
-1. Import a chat on your first computer and choose **Connect a computer**. On an empty second computer, scan the code directly from the welcome screen. Compare the six digits and confirm on both devices.
-2. Check the connection, last exchange and transfer counts in the conversation list. Jump straight to the latest received message.
-3. On the second computer, open **Auto-restore**, pick the project label and destination client and preview the excerpt. Choose the workspace folder, confirm the change to the client settings and restart the client. Approve the hook if prompted and start a new chat in that exact folder.
+[**Mac · Apple silicon**](https://github.com/minhechen/hecue/releases/download/v0.4.0/Hecue-0.4.0-mac-arm64.zip) · [**Mac · Intel**](https://github.com/minhechen/hecue/releases/download/v0.4.0/Hecue-0.4.0-mac-x64.zip) · [**Windows · x64**](https://github.com/minhechen/hecue/releases/download/v0.4.0/Hecue-0.4.0-win-x64.zip) · [Try the demo](https://minhechen.github.io/hecue/demo/?lang=en)
 
-**Auto-restore is optional and off by default.** A startup hook can pass up to six recent messages from one conversation in the last seven days to Codex, Claude Code or Cursor. Cursor can receive context after your first prompt. Your model provider may receive the excerpts. All chats under the same project label are in scope, so use a distinct label for each private project. [Try the example or remove a rule](https://github.com/minhechen/hecue/blob/v0.3.3/docs/restore.md).
+### See where a conversation came from
 
-## Pick your connection
+- The conversation list shows the device and whether a message was saved here or received. Give each computer a recognizable name under **Sync**. New messages and pairings use the new name. Older records keep theirs.
+- In **Auto-restore → Message source**, choose this computer, received messages, all devices or one other device. A specific sender matches the name saved with each received message.
+- **Compare locally** shows your selection alongside newer activity in the same project. Hecue checks timestamps and lets you decide which discussion to use. Comparing sends nothing to a model.
+- **Use in next chat** works with Codex, Claude Code and Cursor. You can pick a retained conversation older than seven days. If the reviewed excerpt changes or expires before startup, Hecue sends nothing. Review it again or remove the pending choice to resume your previous rule.
 
-- **Same network** works on a trusted LAN, including offline. Existing local pairings stay local.
-- **Different networks** syncs while both computers are online and reconnects after you switch Wi-Fi. Hecue never switches bridges automatically.
-  - **Your own bridge** (recommended) uses your own quota. [Review the template](https://github.com/minhechen/hecue/tree/main/bridge), [deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/minhechen/hecue/tree/main/bridge) and paste the same Workers hostname on both computers.
-  - **Free Hecue bridge** is included in the official 0.3.3 downloads. Select it on both computers to connect without entering an address. Sync may pause if the shared daily quota runs out.
-- **Use a synced folder** works even if the computers are online at different times. Choose a private folder already mirrored by your drive app. Copy the setup key privately to the second computer and join the same folder. Uploads cover local imports and captures. Deletions sync both ways.
+[Restoration](https://github.com/minhechen/hecue/blob/v0.4.0/docs/restore.md) stays off by default. A startup hook can share up to six messages with the selected client and its model provider. Your files and running tasks stay on the original computer.
 
-For live pairing, scan the QR or enter the code on the second computer. Select the same bridge if prompted. Check all six digits on both screens before accepting. Both archives and deletions sync while the apps run.
+### Same repository, different paths
 
-**Start Hecue at login** is off by default. Enable it on each computer under **Sync** to keep sync and enabled auto-capture running after closing the window. Quit from the menu bar or system tray to stop.
+Hecue can group chats from `~/work/orbit` and `D:\projects\orbit` under the same Git repository. If it cannot identify the repository, it tries the folder name and then `Personal`. Check the proposed label in the preview before importing.
 
-Check the signing status below and compare your ZIP with SHA256SUMS. Gatekeeper or SmartScreen may block builds without a trusted signature.
+Override a label for one import or choose **Use one project for all chats** for future imports and captures on this computer. **Combined view** includes older and received chats without relabeling them. MCP and restoration still use the saved labels.
 
-[Desktop guide](https://github.com/minhechen/hecue/blob/v0.3.3/desktop/README.md) · [Pairing and sync](https://github.com/minhechen/hecue/blob/v0.3.3/docs/sync.md) · [Privacy](https://github.com/minhechen/hecue/blob/v0.3.3/SECURITY.md) · [Try the sample viewer](https://minhechen.github.io/hecue/demo/?lang=en)
+### See what actually synced
 
-Prefer the CLI? Run `npx --yes github:minhechen/hecue#v0.3.3 setup` with Node.js 24 and Git. The offline HTML viewer contains only sample chats.
+On a [local network](https://github.com/minhechen/hecue/blob/v0.4.0/docs/sync.md#pair-on-a-local-network) or through a bridge, **This connection** shows how much each computer has sent and received since it connected. An earlier sync time no longer hides an exchange in progress after reconnecting.
+
+If both archives are empty, Hecue explains how to get the first message across. Import an existing chat on the computer that has it, or enable **Auto-capture** there and send a new message. Pairing still syncs saved messages and deletions across all projects.
+
+### Import larger Codex sessions
+
+- The file picker and Auto-capture now handle Codex logs up to **256 MiB**, with a 32 MiB limit per JSONL line.
+- If you select a subagent log, **Select parent chat** takes you to the original conversation when Hecue can identify a unique match.
+- Preview and Auto-capture report messages that exceed the 4 MiB sync event limit and keep the other supported messages.
+
+### Choose from 13 languages
+
+The desktop app, dashboard, CLI, website and offline demo now support **Traditional Chinese, Japanese, Korean, Spanish, Brazilian Portuguese, German, French, Russian, Hindi, Indonesian and Vietnamese** alongside English and Simplified Chinese. Use the globe button to save a language on each computer. Conversations stay in their original language.
+
+### Upgrade and CLI
+
+- **Upgrading from v0.3.3?** Existing Auto-capture rules keep their labels until you save [Project grouping](https://github.com/minhechen/hecue/blob/v0.4.0/docs/capture.md#project-grouping) on that computer. Saving preserves capture progress. Reimporting the same chat under another label can create a duplicate.
+- `import` and `hook` now follow local project grouping when you omit `--project`. Try `hecue import codex ./rollout.jsonl --dry-run` to check labels first.
+- `restore-config` and `restore` add `--local-only`, `--device` and `--session`. An installed CLI hook with `--session` keeps using that conversation until removed. For one use, choose Desktop.
+- Use `--lang` or `HECUE_LANG` for localized help and messages. Commands and structured output stay unchanged.
+
+With Node.js 24 and Git, run `npx --yes github:minhechen/hecue#v0.4.0 setup`. For a no-install preview, open the attached `hecue-demo.html` offline with sample chats.
+
+Check the signature details below and compare your download with `SHA256SUMS` before opening it.
+
+[Desktop guide](https://github.com/minhechen/hecue/blob/v0.4.0/desktop/README.md) · [Sync troubleshooting](https://github.com/minhechen/hecue/blob/v0.4.0/docs/sync.md#connected-but-missing-a-conversation) · [Languages](https://github.com/minhechen/hecue/blob/v0.4.0/docs/localization.md) · [Full changelog](https://github.com/minhechen/hecue/compare/v0.3.3...v0.4.0)

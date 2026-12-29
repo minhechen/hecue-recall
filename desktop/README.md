@@ -12,23 +12,23 @@ Read the signing status on the release page. Gatekeeper or SmartScreen may warn 
 
 ## First use
 
-1. Open Hecue on both computers. On the first, preview a recent conversation and approve the import.
+1. Open Hecue on both computers. On the first, preview a recent conversation, check the [suggested project](../docs/capture.md#project-grouping) and approve the import. Use the [globe button](../docs/localization.md) to change the interface language.
 2. On the first computer, choose **Connect a computer**. Select **Same network** on a trusted LAN or **Different networks** to choose a bridge, then display a code.
 3. From the other computer’s welcome screen, choose **Scan or enter a code**. Scan the QR, choose a screenshot or type the code. Select the same bridge if prompted. Confirm on both computers only if all six digits match.
 4. Watch the sync status on the receiving computer. It shows the last sync, pending changes or sent and received counts. Click **New message** or **View last received message** to open the conversation at that line.
 
 Across networks, keep both computers online. We recommend **Your own bridge** so you control the quota. [Review the template](https://github.com/minhechen/hecue/tree/main/bridge), [deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/minhechen/hecue/tree/main/bridge) and paste the same Workers hostname on both computers.
 
-In the official 0.3.3 app, you can also choose **Free Hecue bridge** on both computers without entering an address. Sync may pause if the shared daily quota runs out. Hecue never switches bridges automatically.
+In the official app, you can also choose **Free Hecue bridge** on both computers without entering an address. Sync may pause if the shared daily quota runs out. Hecue never switches bridges automatically.
 
 Pairing shares both archives and deletions. Keep both apps running for live sync. Internet pairing lets the bridge see IP addresses, connection times and traffic sizes. Conversation contents are encrypted end to end.
 
 ### Start a new chat with the latest discussion
 
-In Desktop v0.3.3, after a Codex conversation reaches your second computer, you can use it as background in a new Claude Code chat.
+After a Codex conversation reaches your second computer, you can use it as background in a new Claude Code chat.
 
 1. Open the destination client once to create its settings directory. Keep Hecue in a permanent location.
-2. In Hecue Desktop, open **Auto-restore**, choose the project label and destination client, keep **Received only** checked and select **Preview**.
+2. In Hecue Desktop, open **Auto-restore**, choose the project label and destination client, set **Message source** to **Received only** and select **Preview**.
 3. Click **Choose folder and enable**. Select your exact working directory. Check the folder and client settings file before approving the startup hook.
 4. Restart the client, approve the hook if prompted and open a new chat in that folder. Subdirectories and multi-root workspaces do not match. Cursor can receive the excerpt after the first prompt.
 
@@ -36,16 +36,14 @@ Auto-restore is optional. Each new chat can receive up to six messages from the 
 
 Choose **Auto-restore → Disable** before moving or uninstalling Hecue. A custom `HECUE_HOME` requires manual hook setup. See [Auto-restore setup, permissions and troubleshooting](../docs/restore.md).
 
-### Choose a source or a single conversation in a local build
-
-[Build from the current checkout](#build-and-test) to try these controls. The v0.3.3 downloads predate them.
+### Choose a source or a single conversation
 
 1. Under **Sync → This computer’s name**, give each computer a distinct name. New messages and pairings use it. Older messages and pairings keep their original names.
 2. In **Auto-restore → Message source**, choose **This computer only**, **Received only**, **All devices** or **One other device**. The last option matches received messages by saved name, including all devices with that name. Keep **Latest matching chat · Last 7 days** for an automatic rule.
 3. To use a specific conversation once, open it and select **Use in next chat**. Older conversations qualify within the retention period. If a newer message appears under the same label, **Compare locally** lets you review both excerpts. The alert uses timestamps only. The comparison sends nothing to a model.
 4. Check the destination client, source and preview, then **Choose folder for the next chat only** and confirm **Use once**. Desktop verifies the preview fingerprint at startup. If the excerpt changes or expires, the previous rule stays paused and no excerpt is sent. Preview and confirm again or choose **Remove** in Auto-restore.
 
-After one use or removal, any previous automatic rule resumes. To stop both, **Remove** the pending choice and **Disable** the automatic rule. [Review how one-time selections and CLI hooks differ](../docs/restore.md#choose-context-from-the-current-source).
+After one use or removal, any previous automatic rule resumes. To stop both, **Remove** the pending choice and **Disable** the automatic rule. [Review how one-time selections and CLI hooks differ](../docs/restore.md#choose-context).
 
 ### Sync when the computers are online at different times
 

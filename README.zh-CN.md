@@ -14,15 +14,15 @@ Hecue 把 **Codex、Claude Code、Cursor** 的对话同步到你的另一台电�
 
 **局域网直连，无需外网或网盘。** 在家里或办公室的可信局域网内，选择「在同一局域网」，两台电脑就能直接加密传输消息。局域网配对不会自动切换到云服务。
 
-**本地 SQLite** · **加密同步** · **无需注册 Hecue 账号** · **[MIT 开源](LICENSE)**
+**本地 SQLite** · **加密同步** · **无需注册 Hecue 账号** · **[13 种语言](docs/localization.md)** · **[MIT 开源](LICENSE)**
 
 ## 两台电脑免命令同步
 
-[**Mac · Apple 芯片**](https://github.com/minhechen/hecue/releases/download/v0.3.3/Hecue-0.3.3-mac-arm64.zip) · [**Mac · Intel 芯片**](https://github.com/minhechen/hecue/releases/download/v0.3.3/Hecue-0.3.3-mac-x64.zip) · [**Windows · x64**](https://github.com/minhechen/hecue/releases/download/v0.3.3/Hecue-0.3.3-win-x64.zip)
+[**Mac · Apple 芯片**](https://github.com/minhechen/hecue/releases/download/v0.4.0/Hecue-0.4.0-mac-arm64.zip) · [**Mac · Intel 芯片**](https://github.com/minhechen/hecue/releases/download/v0.4.0/Hecue-0.4.0-mac-x64.zip) · [**Windows · x64**](https://github.com/minhechen/hecue/releases/download/v0.4.0/Hecue-0.4.0-win-x64.zip)
 
-打开应用前请先核对[签名状态与校验文件](https://github.com/minhechen/hecue/releases/tag/v0.3.3)。系统可能拦截未签名的应用。
+打开应用前请先核对[签名状态与校验文件](https://github.com/minhechen/hecue/releases/tag/v0.4.0)。系统可能拦截未签名的应用。
 
-两台电脑分别解压并打开 Hecue。在 v0.3.3 中，第一台电脑选择一段对话，填写项目名称（例如 `Orbit`），预览并导入后点「连接另一台电脑」。第二台电脑可以直接在欢迎页扫码。
+两台电脑分别解压并打开 Hecue。在第一台电脑选择一段对话，点「预览文件」，核对消息和自动识别的项目，点「导入到 Hecue」，再点「连接另一台电脑」。第二台电脑可以直接在欢迎页扫码。
 
 | 使用场景 | 第一台电脑 | 第二台电脑 |
 | --- | --- | --- |
@@ -33,7 +33,7 @@ Hecue 把 **Codex、Claude Code、Cursor** 的对话同步到你的另一台电�
 **跨网同步**需要两台电脑同时在线，并选择同一个中转服务。中转服务转发端到端加密的流量，可以看到 IP 地址、连接时间和流量大小。若两台电脑错时上线，可选**网盘同步**，由网盘保存加密文件。[了解各方式涉及的数据](SECURITY.md#desktop-and-direct-pairing)
 
 - **自建中转（推荐）** 可独立管理配置和额度。[查看模板](https://github.com/minhechen/hecue/tree/main/bridge)，[部署到 Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/minhechen/hecue/tree/main/bridge)，然后在两台电脑上填入同一个 Workers 域名。
-- **Hecue 免费中转** 已内置在 0.3.3 官方版中。两端都选它即可免填地址。每日额度由大家共用，用完后同步可能暂停。
+- 桌面版内置 **Hecue 免费中转**。两端都选它即可免填地址。每日额度由大家共用，用完后同步可能暂停。
 
 如果任一端的网络无法访问 `workers.dev`，同一域名下的自建中转也可能连不上。可以改用同一局域网直连，或通过已有的网盘同步。
 
@@ -53,34 +53,34 @@ Hecue 把 **Codex、Claude Code、Cursor** 的对话同步到你的另一台电�
 2. **要同步新消息**，在使用工具的电脑上为该工具开启「自动收集」，再发一条测试消息。开启前的历史需手动导入。接收端无需开启收集。
 3. **只有本机搜得到时**，保持两边的 Hecue 都在运行。在接收端清空筛选，搜索同一句话，再检查两端「同步」里是否有待同步变更、错误或断线提示。
 
-Codex 的子代理文件可能和主会话排在一起，预览时会跳过子代理内容。如果显示「文件中没有支持的消息」，可换一份含有你提问的文件。使用当前源码运行 `npm run setup` 时，如果预览找到唯一匹配的主会话，可点「选择主会话」，再单独预览并导入。
+Codex 的子代理文件可能和主会话排在一起，Hecue 会跳过子代理内容。如果预览时找到唯一匹配的主会话，点「选择主会话」，再预览并导入。否则，请换一份含有你提问的文件。
 
-当前源码的文件选择和自动收集支持最大 256 MiB 的 Codex 文件，每行 JSONL 最多 32 MiB。Claude Code 和 Cursor 每个文件最多 16 MiB。上方 v0.3.3 桌面版三个工具的文件上限均为 16 MiB。
+文件选择器和自动收集支持最大 256 MiB 的 Codex 文件，每行 JSONL 最多 32 MiB。Claude Code 和 Cursor 每个文件最多 16 MiB。
 
 ## 换台电脑，让新对话自动带上最近的讨论
 
-1. 在接收端的 Hecue v0.3.3 桌面版打开「自动恢复上下文」，选择项目 `Orbit` 和目标工具 Claude Code。勾选「仅使用其他设备同步过来的消息」，再点「预览」。
+1. 在接收端的 Hecue 桌面版打开「自动恢复上下文」，选择你的项目和目标工具 Claude Code。将「消息来源」设为「仅其他设备」，「对话」保留「自动选择 · 过去 7 天的最新匹配对话」，再点「预览」。
 2. 点「选择目录并启用」，选择平时启动 Claude Code 的工作目录。核对弹窗中的路径，确认允许 Hecue 在本机的工具设置中添加启动钩子。
 3. 重启 Claude Code，按提示审核钩子，在刚才选定的目录**新建对话**就能接着问。支持启动钩子的 Codex 和 Cursor 也可以这样设置。
 
 自动恢复默认关闭。每次新建对话时，Hecue 从符合条件的最新一段对话中选取近 7 天内最多 6 条消息。不同仓库可能共用一个标签，模型服务商可能收到这些片段，请先核对预览。[查看试用示例、各工具限制及关闭方法](docs/restore.md)
 
-### 在当前源码中指定设备或对话
+### 指定设备或对话
 
-以下功能尚未包含在 v0.3.3 中。在源码目录运行 `npm run setup` 可预览和对比，想直接启用恢复可[从源码构建桌面版](desktop/README.md#build-and-test)。
+桌面版和浏览器设置页都能预览和对比。要启用自动规则或只恢复一次，请使用桌面版。
 
 - **选消息来源。** 对话列表会显示设备名和消息来自本机还是其他设备。「自动恢复上下文」支持「仅本机」「仅其他设备」「所有设备」「指定其他设备」。最后一项按收到的消息中保存的设备名匹配，同名设备的消息会一起入选。在「同步」里修改「本机名称」只影响新消息和新配对。
 - **核对后续讨论。** 如果同一项目标签下有更新的消息，可点「在本机对比」查看两段上下文。Hecue 只比较时间，不判断哪个结论正确，对比过程不会把内容发给模型。
 - **只用一次。** 在桌面版打开目标对话，点「在下一次对话中使用」，核对预览并选择目录。可以选 7 天前仍在保留期内的记录。桌面版会核对预览指纹，若片段变化或过期，会暂停恢复，直到你重新预览并确认，或在「自动恢复上下文」中点「移除」。使用一次或移除后，原有自动规则会继续生效。
 
-[查看单次恢复说明](docs/restore.md#use-one-conversation-once-in-desktop) · [命令行示例](docs/restore.md#cli-filters-in-the-current-source)（手动安装的命令行钩子会持续生效，直到移除）
+[查看单次恢复说明](docs/restore.md#use-one-conversation-once-in-desktop) · [命令行示例](docs/restore.md#cli-filters)（手动安装的命令行钩子会持续生效，直到移除）
 
 ## 用浏览器和命令行启动
 
 装好 Node.js 24 和 Git 后，运行下面的命令。已下载源码的用户可直接在项目目录运行 `npm run setup`。
 
 ```sh
-npx --yes github:minhechen/hecue#v0.3.3 setup
+npx --yes github:minhechen/hecue#v0.4.0 setup
 ```
 
 1. 浏览器会打开本地页面，列出 Codex、Claude Code、Cursor 的近期文件。此时只检查文件信息。
@@ -89,17 +89,17 @@ npx --yes github:minhechen/hecue#v0.3.3 setup
 
 使用时保持终端开启，设置链接请勿分享。按 Ctrl+C 退出。本地搜索无需账号、API Key 或同步配置。[没找到会话文件？](docs/capture.md) · [接入第二台电脑](docs/sync.md)
 
-### 在当前源码中切换语言
+### 切换语言
 
-当前源码支持 **13 种界面语言**，上方 v0.3.3 下载版支持英文和简体中文。在源码目录运行 `npm run setup` 或[构建桌面版](desktop/README.md#build-and-test)，点击右上角的**地球按钮**即可选择语言。设置页和桌面版会把选择保存在本机档案里。两台电脑可以分别设置，对话原文保持不变。
+Hecue 首次启动时会识别系统或浏览器语言，未匹配时默认使用英文。点击右上角的**地球按钮**，即可在 **13 种界面语言**中切换。设置页和桌面版会把选择保存在本机档案里。两台电脑可以分别设置，对话原文保持不变。
 
-命令行可用 `node src/cli.mjs --lang zh-CN --help` 查看简体中文帮助，也可以设置环境变量 `HECUE_LANG=zh-CN`。命令、结构化输出和示例对话保留原文。`zh-Hant`、`zh-HK`、`zh-MO`、`zh-TW` 默认使用繁体中文，葡语使用巴西葡语。[查看语言列表及网站目录](docs/localization.md)
+命令行可用 `npx --yes github:minhechen/hecue#v0.4.0 --lang zh-CN --help` 查看简体中文帮助，也可以设置环境变量 `HECUE_LANG=zh-CN`。命令、结构化输出和示例对话保留原文。`zh-Hant`、`zh-HK`、`zh-MO`、`zh-TW` 默认使用繁体中文，葡语使用巴西葡语。[查看语言列表及网站目录](docs/localization.md)
 
-### 当前源码中的项目归类
+### 项目归类
 
-在当前源码目录运行 `npm run setup` 即可体验[项目归类](docs/capture.md#project-grouping)。上面的 v0.3.3 还没有这项功能。选文件后直接点「预览文件」，无需先填项目名。要单独改这一次，勾选「仅为本次导入指定一个项目」，输入名称后重新预览。
+在「导入」或「自动收集」中打开[项目归类](docs/capture.md#project-grouping)。选文件后直接点「预览文件」，无需先填项目名。要单独改这一次，勾选「仅为本次导入指定一个项目」，输入名称后重新预览。
 
-- **自动识别**是新档案的默认设置。同一工具里的不同对话可归入不同项目。Hecue 先看对话记录中的 Git 地址，再查用户主目录下对应仓库的 `.git/config` 中的 `origin`。GitHub 使用 `owner/repo`，其他平台保留主机名。无法识别仓库时使用合适的文件夹名，最后归入 `Personal`。
+- **自动识别**是新档案的默认设置。只要能识别出相同的 Git 远程仓库，两台电脑上的项目路径不同也能归到一起。Hecue 先看对话记录中的 Git 地址，再查用户主目录下对应仓库的 `.git/config` 中的 `origin`。GitHub 使用 `owner/repo`，其他平台保留主机名。无法识别仓库时使用合适的文件夹名，最后归入 `Personal`。
 - **全部归入同一个项目**会为本机今后导入和自动收集的对话使用统一名称。「统一项目视图」也显示历史和收到的对话，保留原始标签。自动恢复和 MCP 仍按保存的标签筛选。
 
 旧版的各工具标签会保留到你首次保存归类设置。更改归类不会开启自动收集，也不改变同步范围。识别 SSH 别名时，Hecue 只使用 `~/.ssh/config` 中明确指向受支持公共平台的 `Host` 和 `HostName` 映射，不执行命令或读取 SSH 密钥文件。[了解本地读取范围](SECURITY.md#local-access)
@@ -125,7 +125,7 @@ npx --yes github:minhechen/hecue#v0.3.3 setup
 准备好 Node.js 24 和 Git，运行下面这条命令。
 
 ```sh
-npx --yes github:minhechen/hecue#v0.3.3 demo-sync
+npx --yes github:minhechen/hecue#v0.4.0 demo-sync
 ```
 
 1. 模拟笔记本向 Codex 提问。回复还没写入，模拟台式机就能通过 MCP 查到提问原文「How should we search offline?」。
@@ -155,7 +155,7 @@ npm run demo
 
 ### 1. 用命令行导入对话
 
-用向导导入过的用户可直接跳到第 2 步。将路径换成你检查过的会话文件。当前源码的 `import` 和 `hook` 默认沿用本机项目归类。可用 `--project Orbit` 为这次命令指定标签，设备名分别设置。
+用向导导入过的用户可直接跳到第 2 步。将路径换成你检查过的会话文件。`import` 和 `hook` 默认沿用本机项目归类。可用 `--project Orbit` 为这次命令指定标签，设备名分别设置。
 
 ```sh
 hecue init --device "Office Mac"

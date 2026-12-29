@@ -14,15 +14,15 @@ Hecue syncs conversations across **Codex, Claude Code and Cursor**. Search your 
 
 **Sync directly over your LAN.** On a trusted home or office network, choose **Same network**. The two computers exchange encrypted messages directly, even without Internet access. Hecue never switches a LAN pairing to a cloud service.
 
-**Local SQLite** · **Encrypted sync** · **No Hecue account** · **[MIT](LICENSE)**
+**Local SQLite** · **Encrypted sync** · **No Hecue account** · **[13 languages](docs/localization.md)** · **[MIT](LICENSE)**
 
 ## Connect two computers without a terminal
 
-[**Mac · Apple silicon**](https://github.com/minhechen/hecue/releases/download/v0.3.3/Hecue-0.3.3-mac-arm64.zip) · [**Mac · Intel**](https://github.com/minhechen/hecue/releases/download/v0.3.3/Hecue-0.3.3-mac-x64.zip) · [**Windows · x64**](https://github.com/minhechen/hecue/releases/download/v0.3.3/Hecue-0.3.3-win-x64.zip)
+[**Mac · Apple silicon**](https://github.com/minhechen/hecue/releases/download/v0.4.0/Hecue-0.4.0-mac-arm64.zip) · [**Mac · Intel**](https://github.com/minhechen/hecue/releases/download/v0.4.0/Hecue-0.4.0-mac-x64.zip) · [**Windows · x64**](https://github.com/minhechen/hecue/releases/download/v0.4.0/Hecue-0.4.0-win-x64.zip)
 
-Check the [signing status and checksums](https://github.com/minhechen/hecue/releases/tag/v0.3.3) before opening the app. Your OS may block unsigned builds.
+Check the [signing status and checksums](https://github.com/minhechen/hecue/releases/tag/v0.4.0) before opening the app. Your OS may block unsigned builds.
 
-Extract the ZIP and open Hecue on both computers. In v0.3.3, choose a conversation on the first computer, set a project name like `Orbit`, preview it and import it. Choose **Connect a computer**. The second computer can scan a code directly from the welcome screen.
+Extract the ZIP and open Hecue on both computers. On the first computer, choose a conversation and click **Preview file**. Check the messages and the suggested project, then click **Import into Hecue** and **Connect a computer**. The second computer can scan a code directly from the welcome screen.
 
 | Where are your computers? | On the first computer | On the second computer |
 | --- | --- | --- |
@@ -33,7 +33,7 @@ Extract the ZIP and open Hecue on both computers. In v0.3.3, choose a conversati
 **Across networks**, keep both computers online and choose the same bridge. It forwards end-to-end encrypted traffic and can see IP addresses, connection times and traffic sizes. A **synced folder** lets the computers connect at different times by storing encrypted files with your drive provider. [Compare what each service can see](SECURITY.md#desktop-and-direct-pairing).
 
 - **Your own bridge** (recommended) gives you control over settings and quota. [Review the template](https://github.com/minhechen/hecue/tree/main/bridge), [deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/minhechen/hecue/tree/main/bridge) and paste the same Workers hostname on both computers.
-- **Free Hecue bridge** is built into the official 0.3.3 downloads. Select it on both computers to skip entering an address. Sync may pause if the shared daily quota runs out.
+- The **Free Hecue bridge** is built into the app. Select it on both computers to skip entering an address. Sync may pause if the shared daily quota runs out.
 
 If either network blocks `workers.dev`, a self-hosted Worker on that domain may also be unreachable. Use a trusted LAN or a synced folder instead.
 
@@ -47,28 +47,28 @@ Check **Sync → Start Hecue at login** on each computer to keep syncing in the 
 
 ## Give a new chat the last few messages
 
-1. On the receiving computer, open **Auto-restore** in Hecue Desktop v0.3.3. Choose `Orbit` and **Claude Code**. Select **Received only** to skip local messages, then **Preview**.
+1. On the receiving computer, open **Auto-restore** in Hecue Desktop. Choose your project and **Claude Code**. Set **Message source** to **Received only**, leave **Conversation** on **Latest matching chat · Last 7 days** and click **Preview**.
 2. Click **Choose folder and enable**. Pick the exact folder where you start Claude Code. Review and approve the startup hook in your local client settings.
 3. Restart Claude Code, approve the hook if prompted and start a **new chat** in that folder. Ask your follow-up. The same setup works with supported versions of Codex and Cursor.
 
 Auto-restore is off by default. Each new chat can receive up to six messages from the newest matching conversation in the last seven days. Your model provider may receive those excerpts. Conversations from different repositories can share a label, so check the preview. [Try a harmless example, check client limits or disable a rule](docs/restore.md).
 
-### Choose a device or conversation in the current source
+### Choose a device or conversation
 
-These options postdate v0.3.3. Run `npm run setup` from the checkout to preview and compare, or [build Desktop](desktop/README.md#build-and-test) to enable restoration.
+Preview and compare in Desktop or the browser setup page. Use Desktop to enable a rule or restore a chat once.
 
 - **Choose a source.** The conversation list shows the device and whether the message was local or received. Under **Auto-restore**, choose this computer, received messages, all devices or one other device. The last option includes messages received from any device with the chosen name. Renaming this computer under **Sync** affects new messages and new pairings only.
 - **Check for updates.** If a newer message exists under the same project label, choose **Compare locally** to review both excerpts. Hecue checks timestamps only. Comparing sends nothing to a model and leaves the choice to you.
 - **Use one chat once.** Open it in Desktop, select **Use in next chat**, review the preview and choose a folder. Chats older than seven days qualify within your retention period. Desktop checks the preview fingerprint at startup. If the excerpt changes or expires, Desktop sends nothing until you confirm a fresh preview or choose **Remove**. After one use or removal, any previous automatic rule resumes.
 
-[How Desktop checks your preview](docs/restore.md#use-one-conversation-once-in-desktop) · [CLI examples](docs/restore.md#cli-filters-in-the-current-source) (installed CLI hooks keep running until removed)
+[How Desktop checks your preview](docs/restore.md#use-one-conversation-once-in-desktop) · [CLI examples](docs/restore.md#cli-filters) (installed CLI hooks keep running until removed)
 
 ## Use the browser and CLI instead
 
 With Node.js 24 and Git installed, run one command. From a checkout, use `npm run setup`.
 
 ```sh
-npx --yes github:minhechen/hecue#v0.3.3 setup
+npx --yes github:minhechen/hecue#v0.4.0 setup
 ```
 
 1. Hecue opens a private local page and lists recent transcript files from Codex, Claude Code and Cursor. It only checks file metadata at this stage.
@@ -77,17 +77,19 @@ npx --yes github:minhechen/hecue#v0.3.3 setup
 
 Keep the terminal open and the setup link private. Press Ctrl+C to stop. No account, API key or sync configuration is needed for local search. [Troubleshoot missing files](docs/capture.md) or [set up a second computer](docs/sync.md).
 
-### Choose a language in the current source checkout
+### Choose a language
 
-The current source offers **13 interface languages**. The v0.3.3 downloads above offer English and Simplified Chinese. Run `npm run setup` from the checkout or [build Desktop](desktop/README.md#build-and-test), then use the **globe button** at the top right. Setup and Desktop remember your choice in the local archive. Each computer can use a different language. Conversation text stays as written.
+On first launch, Hecue checks your system or browser language and falls back to English. Use the **globe button** at the top right to choose from **13 interface languages**. Setup and Desktop remember your choice in the local archive. Each computer can use a different language. Conversation text stays as written.
 
-For CLI help, try `node src/cli.mjs --lang ja --help` or set `HECUE_LANG=ja` in your shell. Commands, structured output and sample conversations keep their original wording. [See supported languages, regional defaults and website paths](docs/localization.md).
+For CLI help, try `npx --yes github:minhechen/hecue#v0.4.0 --lang ja --help` or set `HECUE_LANG=ja` in your shell. Commands, structured output and sample conversations keep their original wording. [See supported languages, regional defaults and website paths](docs/localization.md).
 
-### Project grouping in the current source checkout
+### Group conversations by project
 
-Run `npm run setup` from the current source to try [Project grouping](docs/capture.md#project-grouping). The v0.3.3 downloads above predate this feature. Preview a file without typing a project name. Hecue detects each conversation’s Git repository, then tries the folder name and finally `Personal`. To override the suggestion for one import, enter a name and preview again.
+New archives use [automatic project detection](docs/capture.md#project-grouping). A Git remote lets Hecue recognize the same repository even when the local paths differ. If the remote is unavailable, Hecue tries the folder name and finally `Personal`. To override a suggestion, check **Choose one project for this import only**, enter a name and preview again.
 
-Prefer a single list? Choose **Use one project for all chats** for future imports and Auto-capture on this computer. **Combined view** includes earlier and received chats with their saved labels. Auto-restore and MCP project filters still use those labels. Grouping leaves sync scope and capture switches unchanged.
+Prefer a single list? Open **Project grouping** and choose **Use one project for all chats** for future imports and Auto-capture on this computer. **Combined view** includes earlier and received chats with their saved labels. Auto-restore and MCP project filters still use those labels.
+
+On upgrade, existing capture rules keep their labels until you save the grouping settings. Saving preserves sync scope and capture switches.
 
 ## Try it without installing anything
 
@@ -110,7 +112,7 @@ Click **Copy context** to bring the thread into your next chat. **Share search**
 With Node.js 24 and Git installed, run a real encrypted round trip using two temporary stores and synthetic messages.
 
 ```sh
-npx --yes github:minhechen/hecue#v0.3.3 demo-sync
+npx --yes github:minhechen/hecue#v0.4.0 demo-sync
 ```
 
 1. A simulated laptop records a Codex prompt. The desktop finds **“How should we search offline?”** via MCP before the script adds an answer.
@@ -163,7 +165,7 @@ hecue search "offline search" --project Orbit
 hecue serve
 ```
 
-Replace the sample path with a reviewed file. A dry run parses it in memory and reports a count. In the current checkout, `import` and `hook` follow local project grouping unless you pass `--project`. The read-only dashboard (`hecue serve`) and management page (`hecue setup`) listen on loopback and show **all projects in that store**. Use `--home DIR` or `HECUE_HOME` to keep separate archives.
+Replace the sample path with a reviewed file. A dry run parses it in memory and reports a count. Both `import` and `hook` follow local project grouping unless you pass `--project`. The read-only dashboard (`hecue serve`) and management page (`hecue setup`) listen on loopback and show **all projects in that store**. Use `--home DIR` or `HECUE_HOME` to keep separate archives.
 
 | Client | Import | Automatic capture |
 | --- | --- | --- |

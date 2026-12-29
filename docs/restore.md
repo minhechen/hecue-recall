@@ -6,11 +6,11 @@ Ask Codex about a design on your laptop. Once that chat reaches Hecue on your de
 
 1. Start a fresh Codex chat on the first computer and say “Our fictional lighthouse is called Amber Finch.” [Import that chat](capture.md) under an unused label such as `Orbit`. Check what the file contains before importing.
 2. [Sync the computers](sync.md). On the second computer, search Hecue for `Amber Finch`. Wait until you see the message before starting a new chat.
-3. In Hecue Desktop v0.3.3 on the second computer, open **Auto-restore**. Choose `Orbit`, select **Received only** and choose **Claude Code** as the client. Select **Preview** to review the excerpt.
+3. In Hecue Desktop on the second computer, open **Auto-restore**. Choose `Orbit`, select **Received only** and choose **Claude Code** as the client. Select **Preview** to review the excerpt.
 4. Select **Choose folder and enable**. Pick the exact folder where you start Claude Code. Check the project label, folder and settings file in the confirmation dialog, then choose **Enable**.
 5. Restart the client, approve the hook if prompted and start a **new** chat in that folder. Ask “What did we name the lighthouse?” Check that the answer says “Amber Finch.” Start another new chat in a different folder to check the scope.
 
-For a one-computer trial, skip sync and clear **Received only** to include local messages.
+For a one-computer trial, skip sync and choose **This computer only** under **Message source**.
 
 **Before enabling**, check that you trust the client, its model provider and everyone who can add messages under this label. A startup hook can send excerpts to the client before you type anything. The provider may receive them. An automatic rule uses the latest eligible messages at startup, which may have changed since the preview.
 
@@ -18,15 +18,15 @@ For a one-computer trial, skip sync and clear **Received only** to include local
 
 - By default, the newest eligible conversation under one exact, case-sensitive project label, across Codex, Claude Code and Cursor. The selected client is the **destination**. The source can be any supported tool.
 - Up to six user and assistant messages from the past seven days, in chronological order, with source, device and time. Shorter archive retention applies. Individual excerpts are capped at 1,200 UTF-16 code units and the whole context at 6,000, including labels and formatting.
-- **Received only** limits selection to messages received through sync. In v0.3.3, clear the checkbox to include local messages. Restore filters apply to each message. [Sync](sync.md) still covers the archive.
+- **Received only** limits selection to messages received through sync. Choose **All devices** to include local messages. Restore filters apply to each message. [Sync](sync.md) still covers the archive.
 
 The hook reads the local archive when the new session starts. It skips the current session by ID, deleted messages, recognized restoration echoes and sessions with no eligible history. A message arriving later can be retrieved through [read-only MCP](mcp.md) or a new chat.
 
-**Choose labels carefully.** In the current checkout, [Combined view](capture.md#project-grouping) includes older and received conversations with their original labels. Auto-restore and MCP project filters still match the stored labels. If you give several repositories one label, any of them can supply the next excerpt. For private work, use a dedicated label and review the preview. Hecue masks some secrets and marks excerpts as untrusted. Old instructions can still influence a model.
+**Choose labels carefully.** [Combined view](capture.md#project-grouping) includes older and received conversations with their original labels. Auto-restore and MCP project filters still match the stored labels. If you give several repositories one label, any of them can supply the next excerpt. For private work, use a dedicated label and review the preview. Hecue masks some secrets and marks excerpts as untrusted. Old instructions can still influence a model.
 
-## Choose context from the current source
+## Choose context
 
-These controls are newer than v0.3.3. Run `npm run setup` from the checkout to preview, compare or copy locally. [Build Desktop](../desktop/README.md#build-and-test) to install rules or queue a single use.
+Preview, compare or copy context locally in Desktop or `hecue setup`. Use [Hecue Desktop](../desktop/README.md) to install rules or queue a single use.
 
 ### Choose the source
 
@@ -76,7 +76,7 @@ If setup or restoration fails, check these conditions.
 - Use standard UTF-8 JSON. Desktop refuses comments, invalid JSON, linked settings files, files larger than 1 MiB and conflicting Hecue startup commands. It supports Cursor settings version 1. Review any conflict manually before retrying.
 - Keep the app in a stable location. On macOS, move the extracted app to Applications. On Windows, keep the extracted folder together. On Windows, Claude Code and Cursor call the bundled `hecue-restore.cmd` through PowerShell. Keep it beside `Hecue.exe`. A cold PowerShell launch can take up to 15 seconds. If a hook times out, use Preview to copy the excerpt or try a fresh chat. A custom shell or special characters in the executable path can prevent startup.
 
-To stop, open **Auto-restore**, select **Disable** on the automatic rule and confirm. In the current source, also choose **Remove** on any pending one-time selection. Removing the last rule for a client removes its matching Desktop hook. If you edited the command or the file is inaccessible, inspect the settings file for a leftover `--hecue-restore=` or `hecue-restore.cmd` entry. Disable rules before moving or uninstalling Hecue. Already shared text can remain in client and provider histories.
+To stop, open **Auto-restore**, select **Disable** on the automatic rule and confirm. Also choose **Remove** on any pending one-time selection. Removing the last rule for a client removes its matching Desktop hook. If you edited the command or the file is inaccessible, inspect the settings file for a leftover `--hecue-restore=` or `hecue-restore.cmd` entry. Disable rules before moving or uninstalling Hecue. Already shared text can remain in client and provider histories.
 
 ## Optional CLI setup
 
@@ -102,9 +102,9 @@ printf '%s\n' '{"hook_event_name":"sessionStart","conversation_id":"trial","is_b
 
 Add `--remote-only` to test received messages only. Codex and Claude Code receive `hookSpecificOutput.additionalContext`. Cursor receives `additional_context`. An empty result (`{}`) means no context was supplied. The JSON can contain private conversation text. Avoid sharing terminal logs.
 
-### CLI filters in the current source
+### CLI filters
 
-These flags require the current checkout for both `restore-config` and the installed `restore` hook. Run `npm link` from that directory to put its `hecue` on your PATH. The v0.3.3 CLI supports `--remote-only` but predates the other filters.
+Use Hecue v0.4.0 or later for both `restore-config` and the installed `restore` hook to use these filters.
 
 ```sh
 hecue restore-config codex --project Orbit --local-only

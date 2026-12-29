@@ -1,10 +1,10 @@
 # Choose a language
 
-The current source includes 13 interface languages. The v0.3.3 downloads have an English and Simplified Chinese interface. To try the expanded list, run `npm run demo` from the checkout using sample data.
+Hecue supports 13 interface languages. Try the [interactive demo](https://minhechen.github.io/hecue/demo/) with sample conversations.
 
 ## Dashboard and Desktop
 
-Select the **globe button** at the top right and choose a language by its native name. The setup page (`npm run setup`) and [Desktop built from source](../desktop/README.md#build-and-test) remember this choice in the local archive. If they open the same archive, they share the preference. Paired computers keep their own preferences.
+Select the **globe button** at the top right and choose a language by its native name. The setup page (`hecue setup`) and [Hecue Desktop](../desktop/README.md) remember this choice in the local archive. If they open the same archive, they share the preference. Paired computers keep their own preferences.
 
 Changing languages leaves messages, project labels and device names untouched. You can still search for a phrase in the language you originally used.
 

@@ -4,7 +4,7 @@ Open Hecue Desktop or run `hecue setup`. Choose **Import** to review an existing
 
 ## Project grouping
 
-In the current source checkout (`npm run setup`), open **Project grouping** from Import or Auto-capture. Desktop v0.3.3 uses the earlier per-tool settings. On upgrade, existing capture rules keep their labels until you choose **Save on this computer**.
+Open **Project grouping** from Import or Auto-capture. On upgrade, existing capture rules keep their labels until you choose **Save on this computer**.
 
 - **Detect automatically** is the default for new archives. Conversations from one tool can belong to different projects. Hecue first checks the Git URL recorded with the conversation, then the nearest repository’s `origin` in `.git/config` under your home directory. GitHub labels use lowercase `owner/repo`. Other hosts keep the hostname, as in `git.example.org/team/repo`. If neither lookup works, Hecue tries a safe folder name, then `Personal`.
 - **Use one project for all chats** sets one name for future imports and captures across tools in this local archive. **Combined view** also lists earlier and received conversations with their original labels. Auto-restore and MCP still filter by saved label.
@@ -13,7 +13,7 @@ Saving preserves capture positions, enabled tools and sync scope. Reimporting th
 
 ## Turn on Auto-capture
 
-1. Open **Auto-capture** on the computer where you use Codex, Claude Code or Cursor. Review the grouping above. In v0.3.3, enter one **Project name** per tool.
+1. Open **Auto-capture** on the computer where you use Codex, Claude Code or Cursor. Review the grouping above.
 2. Turn on the switch for that tool. Each tool starts off. Hecue records the current file positions without changing the tool’s configuration or installing hooks.
 3. Send a harmless test message and look for it in Hecue. The panel shows a message count and **Last checked** or **Last saved**.
 
@@ -27,21 +27,21 @@ Auto-capture checks the default folders below, up to 5,000 entries per tool, sub
 
 Run `hecue setup` (or `npm run setup` from a checkout). The private link opens a local browser tab. To open it yourself, use `hecue setup --no-open`. Keep the terminal open and the link private. Add `--device "Laptop"` to label new imports.
 
-Choose a file and select **Preview file**. In the current checkout you can preview without entering a project name. Review the excerpt and suggested labels. To override them, check **Choose one project for this import only**, enter a name and preview again. This leaves your default unchanged.
+Choose a file and select **Preview file**. You can preview without entering a project name. Review the excerpt and suggested labels. To override them, check **Choose one project for this import only**, enter a name and preview again. This leaves your default unchanged.
 
 **Import into Hecue** saves all supported messages in the file. If the transcript changes while you review it, scan again and preview the new version. A preview expires after five minutes. Use **Import** to add another chat.
 
 The picker checks file metadata only and lists up to 12 recent files per tool. It skips hidden entries, links, empty files and known subagent directories. It limits directory depth and examines up to 5,000 entries per tool. Use the [CLI](#import-one-file) for custom paths or older sessions.
 
-**No supported messages?** A Codex subagent can share the same folder as your main chat. Hecue skips its instructions. In the current source checkout (`npm run setup`), if the preview identifies a unique parent file, choose **Select parent chat**, then **Preview file** and **Import into Hecue**. If that option is missing, preview a different rollout containing your own question.
+**No supported messages?** A Codex subagent can share the same folder as your main chat. Hecue skips its instructions. If the preview identifies a unique parent file, choose **Select parent chat**, then **Preview file** and **Import into Hecue**. If that option is missing, preview a different rollout containing your own question.
 
-**File limits for the picker and Auto-capture.** The current source checkout supports Codex files up to 256 MiB with at most 32 MiB per JSONL line. Claude Code and Cursor files are limited to 16 MiB each. Desktop v0.3.3 limits all three tools to 16 MiB per file.
+**File limits for the picker and Auto-capture.** Hecue supports Codex files up to 256 MiB with at most 32 MiB per JSONL line. Claude Code and Cursor files are limited to 16 MiB each.
 
-Each saved message must fit in a 4 MiB sync event, including metadata and JSON encoding. In the current checkout, preview and Auto-capture show how many messages exceed that limit. Hecue skips those messages and keeps the rest.
+Each saved message must fit in a 4 MiB sync event, including metadata and JSON encoding. The preview and Auto-capture show how many messages exceed that limit. Hecue skips those messages and keeps the rest.
 
 ## Import one file
 
-Run these examples with a file you have reviewed. The current checkout makes `--project` optional on `import` and `hook`. Omit it to follow local [project grouping](#project-grouping), or pass it to override the label for that command. Try `hecue import codex ./rollout.jsonl --dry-run` to see the detected labels before saving. The v0.3.3 CLI requires `--project`.
+Run these examples with a file you have reviewed. The `--project` flag is optional for `import` and `hook`. Omit it to follow local [project grouping](#project-grouping), or pass it to override the label for that command. Try `hecue import codex ./rollout.jsonl --dry-run` to see the detected labels before saving.
 
 ```sh
 hecue import codex ./rollout.jsonl --project Orbit

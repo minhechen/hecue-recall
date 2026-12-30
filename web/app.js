@@ -118,7 +118,7 @@ function theme() {
 }
 function translate() {
   document.documentElement.lang = language;
-  if (samples) document.title = 'Hecue · ' + t('demo');
+  if (samples) document.title = 'Hecue Recall · ' + t('demo');
   document.querySelectorAll('[data-text]').forEach(node => node.textContent = t(node.dataset.text));
   document.querySelectorAll('[data-label]').forEach(node => label(node,t(node.dataset.label)));
   search.placeholder = t('search');

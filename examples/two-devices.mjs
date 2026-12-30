@@ -37,7 +37,7 @@ function read(device) {
 }
 
 try {
-  console.log('Hecue demo · Two simulated devices, synthetic messages, encrypted local exchange');
+  console.log('Hecue Recall demo · Two simulated devices, synthetic messages, encrypted local exchange');
   for (const device of ['Laptop', 'Desktop']) run(device, ['init', '--device', device]);
   const session = { session_id: 'example', turn_id: 'turn-1' };
   const prompt = 'How should we search offline?';

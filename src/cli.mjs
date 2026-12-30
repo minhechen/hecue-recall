@@ -24,34 +24,34 @@ function t(key, values = {}) {
 
 function help() {
   return [
-    'Hecue ' + version,
+    'Hecue Recall ' + version,
     t('summary'),
     '',
-    "  hecue setup [--no-open]                 " + t('setup'),
-    "  hecue demo                              " + t('demo'),
-    "  hecue demo-sync                         " + t('demoSync'),
-    "  hecue init --device \"Studio Mac\"        " + t('init'),
-    "  hecue import SOURCE FILE [--project P]  " + t('import'),
-    "    [--namespace NAME]                    " + t('namespace'),
-    "  hecue hook SOURCE [--project P]         " + t('hook'),
-    "  hecue serve [--port 47821]              " + t('serve'),
-    "  hecue search \"offline\" [--project P]    " + t('search'),
-    "  hecue search QUERY --match thread       " + t('match'),
-    "  hecue show ID                           " + t('show'),
-    "  hecue status                            " + t('status'),
-    "  hecue forget ID                         " + t('forget'),
-    "  hecue prune --days 90                   " + t('prune'),
-    "    [--confirm FINGERPRINT]               " + t('confirm'),
-    "  hecue mcp [--project P]                 " + t('mcp'),
-    "  hecue recall --project P                " + t('recall'),
-    "  hecue restore-config SOURCE --project P " + t('config'),
-    "  hecue restore SOURCE --project P        " + t('restore'),
-    "    [--remote-only | --local-only]        " + t('origin'),
-    "    [--device D]                          " + t('device'),
-    "    [--session ID]                        " + t('session'),
-    "  hecue keygen                            " + t('keygen'),
-    "  hecue sync DIR_OR_URL [--watch]         " + t('sync'),
-    "  hecue relay --dir DIR [--port 47822]    " + t('relay'),
+    "  hecue-recall setup [--no-open]                 " + t('setup'),
+    "  hecue-recall demo                              " + t('demo'),
+    "  hecue-recall demo-sync                         " + t('demoSync'),
+    "  hecue-recall init --device \"Studio Mac\"        " + t('init'),
+    "  hecue-recall import SOURCE FILE [--project P]  " + t('import'),
+    "           [--namespace NAME]                    " + t('namespace'),
+    "  hecue-recall hook SOURCE [--project P]         " + t('hook'),
+    "  hecue-recall serve [--port 47821]              " + t('serve'),
+    "  hecue-recall search \"offline\" [--project P]    " + t('search'),
+    "  hecue-recall search QUERY --match thread       " + t('match'),
+    "  hecue-recall show ID                           " + t('show'),
+    "  hecue-recall status                            " + t('status'),
+    "  hecue-recall forget ID                         " + t('forget'),
+    "  hecue-recall prune --days 90                   " + t('prune'),
+    "           [--confirm FINGERPRINT]               " + t('confirm'),
+    "  hecue-recall mcp [--project P]                 " + t('mcp'),
+    "  hecue-recall recall --project P                " + t('recall'),
+    "  hecue-recall restore-config SOURCE --project P " + t('config'),
+    "  hecue-recall restore SOURCE --project P        " + t('restore'),
+    "           [--remote-only | --local-only]        " + t('origin'),
+    "           [--device D]                          " + t('device'),
+    "           [--session ID]                        " + t('session'),
+    "  hecue-recall keygen                            " + t('keygen'),
+    "  hecue-recall sync DIR_OR_URL [--watch]         " + t('sync'),
+    "  hecue-recall relay --dir DIR [--port 47822]    " + t('relay'),
     '',
     t('sources'),
     t('grouping'),
@@ -108,7 +108,7 @@ async function listen(server, host, port, { setupToken, open } = {}) {
   server.listen(port, host);
   await once(server, 'listening');
   const url = 'http://' + host + ':' + server.address().port + (setupToken ? '/#' + setupToken : '');
-  console.log('Hecue  ' + url);
+  console.log('Hecue Recall  ' + url);
   if (setupToken) console.log(t('privateLink'));
   if (open) await open(url);
   await once(server, 'close');
@@ -252,7 +252,7 @@ async function main() {
         if (o.confirm === undefined) {
           console.log(JSON.stringify({
             preview: true, ...preview,
-            note: 'Removes these messages from Hecue and propagates on sync. Source files stay intact. Repeat with --confirm FINGERPRINT to apply.',
+            note: 'Removes these messages from Hecue Recall and propagates on sync. Source files stay intact. Repeat with --confirm FINGERPRINT to apply.',
           }, null, 2));
         } else {
           console.log(JSON.stringify(store.deleteSelection(selector, o.confirm)));
@@ -374,6 +374,6 @@ main().catch(error => {
     console.log('{}');
     return;
   }
-  console.error('Hecue:', error.code === 'SEARCH_TERM_LIMIT' ? translator('app',language)('tooMany') : error.message);
+  console.error('Hecue Recall:', error.code === 'SEARCH_TERM_LIMIT' ? translator('app',language)('tooMany') : error.message);
   process.exitCode = 1;
 });

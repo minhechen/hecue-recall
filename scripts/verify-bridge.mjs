@@ -1,5 +1,5 @@
-// Run explicitly from the complete Hecue project, outside the standalone
-// Cloudflare template. No local Hecue archive, user messages or OS settings.
+// Run explicitly from the complete Hecue Recall project, outside the standalone
+// Cloudflare template. No local Hecue Recall archive, user messages or OS settings.
 import assert from 'node:assert/strict';
 import { setTimeout as sleep } from 'node:timers/promises';
 import manifest from '../package.json' with { type:'json' };

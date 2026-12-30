@@ -21,17 +21,17 @@
   "restore": "Đọc sự kiện khởi động từ stdin",
   "origin": "Giới hạn cả hai lệnh khôi phục ở tin đã nhận hoặc tin trên máy",
   "device": "Lọc tin nhắn theo tên thiết bị khớp chính xác",
-  "session": "Chọn cố định một cuộc trò chuyện Hecue, kể cả lịch sử cũ hơn 7 ngày",
+  "session": "Chọn cố định một cuộc trò chuyện Hecue Recall, kể cả lịch sử cũ hơn 7 ngày",
   "keygen": "In khóa ngẫu nhiên mới một lần",
   "sync": "Nhận và gửi tin nhắn đã mã hóa",
   "relay": "Chạy máy chủ chuyển tiếp riêng trên địa chỉ loopback",
   "sources": "SOURCE là codex, claude hoặc cursor. Dùng --home DIR hoặc HECUE_HOME để chọn kho lưu riêng.",
   "grouping": "Mặc định, lệnh nhập và hook dùng cách nhóm dự án trên máy này. Dùng --project để thay đổi.",
   "searchInfo": "Tìm kiếm mặc định dùng --match message. Phân trang bằng --limit N và --offset N với vị trí bắt đầu từ 0.",
-  "example": "Thử tìm trong dữ liệu mẫu bằng hecue search \"trip GPX\" --match thread --demo",
+  "example": "Thử tìm trong dữ liệu mẫu bằng hecue-recall search \"trip GPX\" --match thread --demo",
   "watch": "Chế độ theo dõi kiểm tra mỗi 10 giây. Thay đổi khoảng thời gian bằng --interval SECONDS. Nhấn Ctrl+C để dừng.",
   "sharing": "Đồng bộ dùng HECUE_KEY. Đồng bộ qua HTTP và máy chủ chuyển tiếp cần HECUE_TOKEN riêng.",
-  "readMore": "Xem hướng dẫn cấu hình và xử lý dữ liệu tại https://github.com/minhechen/hecue",
+  "readMore": "Xem hướng dẫn cấu hình và xử lý dữ liệu tại https://github.com/minhechen/hecue-recall",
   "language": "Đặt ngôn ngữ bằng --lang CODE hoặc HECUE_LANG.",
   "privateLink": "Liên kết thiết lập riêng tư. Giữ cửa sổ dòng lệnh này mở. Nhấn Ctrl+C để dừng.",
   "deviceName": "Tên thiết bị là {name}",
@@ -62,5 +62,5 @@
   "unknownId": "Không tìm thấy ID cuộc trò chuyện",
   "input": "Chọn tệp hoặc thư mục chứa lịch sử trò chuyện có sẵn",
   "syncHelp": "Đồng bộ cần một thư mục hoặc URL và luôn bao gồm toàn bộ kho lưu. Dùng --home để tách riêng các dự án.",
-  "hookError": "Hecue không thể xử lý sự kiện này. Hãy kiểm tra cấu hình hook."
+  "hookError": "Hecue Recall không thể xử lý sự kiện này. Hãy kiểm tra cấu hình hook."
 }

@@ -1,11 +1,11 @@
 {
-  "name": "hecue",
+  "name": "hecue-recall",
   "version": "0.4.0",
   "hecueBridge": "wss://hecue-bridge.hecue.workers.dev",
   "description": "Search Codex, Claude Code and Cursor chats locally, sync encrypted history across devices and give your agents read-only MCP recall.",
   "type": "module",
   "bin": {
-    "hecue": "./src/cli.mjs"
+    "hecue-recall": "./src/cli.mjs"
   },
   "files": [
     "src",
@@ -34,10 +34,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/minhechen/hecue.git"
+    "url": "git+https://github.com/minhechen/hecue-recall.git"
   },
-  "homepage": "https://minhechen.github.io/hecue/",
-  "bugs": "https://github.com/minhechen/hecue/issues",
+  "homepage": "https://minhechen.github.io/hecue-recall/",
+  "bugs": "https://github.com/minhechen/hecue-recall/issues",
   "keywords": [
     "mcp",
     "mcp-server",

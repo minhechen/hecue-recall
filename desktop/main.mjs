@@ -14,6 +14,7 @@ import { createDashboard } from '../src/server.mjs';
 import { attachStartup, loginSettings } from './login.mjs';
 import { attachDrive, createDrive } from './drive.mjs';
 
+const displayName = 'Hecue Recall';
 const smoke = process.argv.includes('--hecue-smoke');
 const restoreFlag = process.argv.find(arg => arg.startsWith('--hecue-restore='));
 const canInstall = app.isPackaged && !smoke && !process.env.HECUE_HOME;
@@ -25,11 +26,11 @@ if (smoke) {
   if (mac) app.setActivationPolicy('prohibited');
 }
 const guides = new Set([
-  'https://github.com/minhechen/hecue',
-  'https://github.com/minhechen/hecue/blob/main/docs/capture.md',
-  'https://github.com/minhechen/hecue/blob/main/docs/sync.md',
-  'https://github.com/minhechen/hecue/blob/main/docs/restore.md',
-  'https://deploy.workers.cloudflare.com/?url=https://github.com/minhechen/hecue/tree/main/bridge',
+  'https://github.com/minhechen/hecue-recall',
+  'https://github.com/minhechen/hecue-recall/blob/main/docs/capture.md',
+  'https://github.com/minhechen/hecue-recall/blob/main/docs/sync.md',
+  'https://github.com/minhechen/hecue-recall/blob/main/docs/restore.md',
+  'https://deploy.workers.cloudflare.com/?url=https://github.com/minhechen/hecue-recall/tree/main/bridge',
 ]);
 let main, demo, server, store, timer, tray, drive;
 let requested = false;
@@ -43,7 +44,7 @@ function refreshMenus() {
   const t = nativeText();
   if (tray && !smoke) tray.setContextMenu(trayMenu());
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    ...(mac ? [{ role: 'appMenu' }] : []),
+    ...(mac ? [{ role: 'appMenu', label: displayName }] : []),
     { role: 'editMenu' },
     { label: t('view'),
       submenu: [{ role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }] },
@@ -65,7 +66,7 @@ function createTray() {
   if (image.isEmpty()) throw new Error('Missing tray icon');
   if (smoke) return { destroy() {} };
   const icon = new Tray(image.resize({ width: mac ? 18 : 24 }));
-  icon.setToolTip('Hecue');
+  icon.setToolTip(displayName);
   icon.setContextMenu(trayMenu());
   if (!mac) icon.on('click', reveal);
   return icon;
@@ -76,7 +77,7 @@ function windowFor(origin, samplePage, startup) {
   // No persistent cookies, session storage, cached API data or setup links.
   const isolated = session.fromPartition(samples ? 'samples' : 'dashboard', { cache: false });
   const win = new BrowserWindow({
-    title: 'Hecue', width: 1160, height: 800, minWidth: 390, minHeight: 500,
+    title: displayName, width: 1160, height: 800, minWidth: 390, minHeight: 500,
     backgroundColor: '#f6f8f8', autoHideMenuBar: true, show: false,
     webPreferences: {
       ...(startup && { preload: join(import.meta.dirname, 'startup.cjs') }),
@@ -203,7 +204,7 @@ async function start() {
 }
 
 function fail() {
-  if (!smoke) dialog.showErrorBox('Hecue',nativeText()('archiveError'));
+  if (!smoke) dialog.showErrorBox(displayName,nativeText()('archiveError'));
   app.exit(1);
 }
 

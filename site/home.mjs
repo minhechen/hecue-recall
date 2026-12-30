@@ -1,7 +1,8 @@
 import { languages, translator } from '../src/i18n.mjs';
 
-const base = 'https://minhechen.github.io/hecue/';
-const repo = 'https://github.com/minhechen/hecue';
+const base = 'https://minhechen.github.io/hecue-recall/';
+const project = 'minhechen/hecue-recall';
+const repo = 'https://github.com/' + project;
 const paths = {
   arrow: 'M4 12h16m-6-6 6 6-6 6',
   out: 'M6 18 18 6M7 6h11v11',
@@ -22,6 +23,11 @@ export const route = lang => lang === 'en' ? '' : lang === 'zh-CN' ? 'zh/' : lan
 export const escape = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 
 export function home(lang, version, replay) {
+  // Releases up to 0.4.0 are tagged and packaged under the original name.
+  const legacy = /^0\.(?:[0-3]\.\d+|4\.0)$/.test(version);
+  const releaseProject = legacy ? 'minhechen/hecue' : project;
+  const releases = 'https://github.com/' + releaseProject + '/releases';
+  const archive = legacy ? 'Hecue' : 'Hecue-Recall';
   const local = translator('site',lang);
   const t = key => escape(local(key));
   const root = lang === 'en' ? './' : '../';
@@ -31,14 +37,14 @@ export function home(lang, version, replay) {
   const options = Object.entries(languages).map(([code,name]) =>
     `<a href="${root}${route(code)}" hreflang="${code}" lang="${code}"${code === lang ? ' aria-current="page"' : ''}>${escape(name)}</a>`).join('');
   const label = escape(translator('app',lang)('language'));
-  const download = (platform, name, detail) => `<a class="download" href="${repo}/releases/download/v${version}/Hecue-${version}-${platform}.zip">
+  const download = (platform, name, detail) => `<a class="download" href="${releases}/download/v${version}/${archive}-${version}-${platform}.zip">
     ${icon(platform === 'win-x64' ? 'screen' : 'laptop')}<span><strong>${name}</strong><small>${detail}</small></span>${icon('download')}</a>`;
   const demo = root + 'demo/?lang=' + lang;
   const title = t('title');
   const description = t('description');
-  const brand = `<a class="brand" href="${root}${route(lang)}"><img width="36" height="36" src="${root}icon.svg" alt="">Hecue</a>`;
+  const brand = `<a class="brand" href="${root}${route(lang)}"><img width="36" height="36" src="${root}icon.svg" alt="">Hecue Recall</a>`;
   function command(which) {
-    return `<div class="command"><code>npx --yes github:minhechen/hecue#v${version} ${which}</code>
+    return `<div class="command"><code>npx --yes github:${releaseProject}#v${version} ${which}</code>
       <button type="button" data-copy aria-label="${t('copyCommand')} ${which}">${icon('copy')}<span>${t('copy')}</span></button></div>`;
   }
   const search = (source,project,term,label,thread = false) => `<a class="example" href="${demo}&amp;source=${source}&amp;project=${project}&amp;q=${encodeURIComponent(term)}${thread ? '&amp;match=thread' : ''}">
@@ -57,7 +63,7 @@ export function home(lang, version, replay) {
 ${alternate}
 <link rel="alternate" hreflang="x-default" href="${base}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Hecue">
+<meta property="og:site_name" content="Hecue Recall">
 <meta property="og:url" content="${base}${route(lang)}">
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${description}">
@@ -153,11 +159,11 @@ ${alternate}
       <a class="line" href="${repo}/tree/main/bridge">${t('host')}${icon('out')}</a>
     </div>
     <div class="downloads">
-      <h3>Hecue Desktop · v${version}</h3>
+      <h3>${legacy ? 'Hecue' : 'Hecue Recall'} Desktop · v${version}</h3>
       ${download('mac-arm64','macOS',t('apple'))}
       ${download('mac-x64','macOS',t('intel'))}
       ${download('win-x64','Windows','x64 · Intel / AMD')}
-      <small>${t('signing')} <a href="${repo}/releases/tag/v${version}">${t('checksums')}${icon('out')}</a></small>
+      <small>${t('signing')} <a href="${releases}/tag/v${version}">${t('checksums')}${icon('out')}</a></small>
       <small>${t('status')}</small>
     </div>
   </section>

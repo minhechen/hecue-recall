@@ -28,13 +28,14 @@ export function createDashboard(store, { token, home, customHome = false, pairin
     throw new Error('Invalid setup token');
   }
   const manage = token && createManagement(store, { home, pairing, onLanguageChange });
-  // A one-off npx run leaves no global hecue executable in the next shell.
-  const runner = process.env.npm_command === 'exec' ? 'npx --yes github:minhechen/hecue#v' + manifest.version
-    : process.env.npm_package_name === 'hecue' && process.env.npm_lifecycle_event === 'setup' ? 'node src/cli.mjs'
-    : 'hecue';
+  // A one-off npx run leaves no global hecue-recall executable in the next shell.
+  const releaseProject = /^0\.(?:[0-3]\.\d+|4\.0)$/.test(manifest.version) ? 'hecue' : 'hecue-recall';
+  const runner = process.env.npm_command === 'exec' ? 'npx --yes github:minhechen/' + releaseProject + '#v' + manifest.version
+    : process.env.npm_package_name === manifest.name && process.env.npm_lifecycle_event === 'setup' ? 'node src/cli.mjs'
+    : 'hecue-recall';
   const html = files.get('/')[1].toString()
-    .replace('hecue keygen', runner + ' keygen')
-    .replace('hecue sync', runner + ' sync')
+    .replace('hecue-recall keygen', runner + ' keygen')
+    .replace('hecue-recall sync', runner + ' sync')
     .replace('--watch</code>', (customHome ? '--home "/path/to/local-archive" ' : '') + '--watch</code>')
     .replace('<!-- languages -->', () => languageData(desktop));
   const server = createServer({ requestTimeout: 15000, headersTimeout: 10000 }, async (req, res) => {

@@ -45,7 +45,7 @@ export function prepare(home) {
   writeFileSync(main, JSON.stringify({
     type:'session_meta', payload:{ id:thread, cwd:'/demo/renamed-clone', git:{ repository_url:'git@github.com:Example/Trails.git' } },
   }) + '\n' + JSON.stringify({
-    type: 'event_msg', payload: { type: 'user_message', message: 'Hecue desktop smoke' },
+    type: 'event_msg', payload: { type: 'user_message', message: 'Hecue Recall desktop smoke' },
   }));
   utimesSync(main, 1000, 1000);
   writeFileSync(join(dir, 'rollout-child.jsonl'), JSON.stringify({
@@ -98,6 +98,7 @@ export async function check(win, store, home, startup, reopen) {
   const run = script => win.webContents.executeJavaScript(script);
   mark('renderer');
   await until(() => run("!location.hash && typeof require === 'undefined' && document.querySelector('#file').value !== ''"));
+  if (!await run("document.title.includes('Hecue Recall')")) throw new Error('Missing Hecue Recall title');
   mark('startup preload');
   await until(() => run("document.querySelectorAll('.start-at-login:enabled:not(:checked)').length === 2"));
   await until(() => run("document.querySelectorAll('.open-drive').length === 2 && !document.querySelector('#drive-dialog').open"));
@@ -274,7 +275,7 @@ export async function check(win, store, home, startup, reopen) {
       document.querySelector('#preview-restore').click()`);
     await until(() => run(`document.querySelector('#restore-scope').value === 'remote' &&
       document.querySelector('#restore-text').textContent.includes('Background message') &&
-      document.querySelector('#restore-config').textContent.includes('hecue restore claude')`));
+      document.querySelector('#restore-config').textContent.includes('hecue-recall restore claude')`));
     await run(`document.querySelector('#restore-scope').value = 'device';
       document.querySelector('#restore-scope').dispatchEvent(new Event('change'))`);
     if (!await run("document.querySelector('#restore-result').hidden && !document.querySelector('#restore-text').textContent")) {

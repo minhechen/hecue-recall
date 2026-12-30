@@ -12,7 +12,7 @@ import { home, route, escape } from '../site/home.mjs';
 const codes = Object.keys(languages);
 const root = path => new URL('../' + path,import.meta.url);
 const read = path => readFileSync(root(path),'utf8');
-const tokens = s => (s.match(/\{\w+\}|--[a-z][a-z-]*|HECUE_[A-Z]+|https?:\/\/[a-z0-9./:]+/gi) || []).sort();
+const tokens = s => (s.match(/\{\w+\}|--[a-z][a-z-]*|HECUE_[A-Z_]+|https?:\/\/[a-z0-9./:-]+|hecue-recall|hecue-v1/gi) || []).sort();
 
 test('each locale ships all four catalogs, keeps CLI syntax and covers markup', () => {
   assert.deepEqual(codes,[...new Set(codes)]);
@@ -74,6 +74,11 @@ test('counts use locale plural categories with optional language-specific forms'
 
 test('the offline demo embeds local translations and a self-contained, CSP-authorized module', () => {
   const {html,policy} = buildViewer();
+  assert.ok(html.includes('<title>Hecue Recall · Interactive demo</title>'));
+  assert.ok(html.includes('href="https://github.com/minhechen/hecue-recall"'));
+  assert.ok(html.includes('<code>hecue-recall keygen</code>'));
+  assert.ok(html.includes('<code>hecue-recall sync "/path/to/private-folder" --watch</code>'));
+  assert.ok(html.includes('content="'+policy+'"'));
   const data = JSON.parse(html.match(/id="hecue-languages">([^<]+)<\/script>/)[1]);
   assert.deepEqual(Object.keys(data.app),codes);
   assert.equal(data.desktop,undefined);
@@ -91,13 +96,32 @@ test('localized homepages link to every language and keep the original demonstra
     const html = home(code,'1.2.3',[]);
     assert.ok(html.includes('<html lang="'+code+'">'));
     assert.ok(html.includes('<title>'+escape(catalog('site',code).title)+'</title>'));
+    assert.ok(catalog('site',code).title.includes('Hecue Recall'));
     assert.ok(html.includes('demo/?lang='+code+'&amp;q=trigram'));
-    assert.ok(html.includes('href="https://minhechen.github.io/hecue/'+route(code)+'"'));
+    assert.ok(html.includes('href="https://minhechen.github.io/hecue-recall/'+route(code)+'"'));
     assert.equal((html.match(/aria-current="page"/g)||[]).length,1);
     assert.ok(codes.every(c => html.includes('rel="alternate" hreflang="'+c+'"')));
     assert.doesNotMatch(html,/undefined|\[object Object\]/);
   }
   assert.equal(escape('<b>"&'), '&lt;b&gt;&quot;&amp;');
+});
+
+test('the site keeps released downloads and npx commands on their original tags', () => {
+  for (const [version,repo,file] of [
+    ['0.3.1','hecue','Hecue'], ['0.4.0','hecue','Hecue'],
+    ['0.4.1','hecue-recall','Hecue-Recall'], ['1.0.0','hecue-recall','Hecue-Recall'],
+  ]) {
+    const html = home('en',version,[]);
+    const releases = 'https://github.com/minhechen/'+repo+'/releases/';
+    for (const platform of ['mac-arm64','mac-x64','win-x64']) {
+      assert.ok(html.includes(releases+'download/v'+version+'/'+file+'-'+version+'-'+platform+'.zip'));
+    }
+    assert.ok(html.includes(releases+'tag/v'+version));
+    for (const command of ['setup','demo-sync']) {
+      assert.ok(html.includes('npx --yes github:minhechen/'+repo+'#v'+version+' '+command));
+    }
+    assert.ok(html.includes('https://github.com/minhechen/hecue-recall/blob/main/docs/restore.md'));
+  }
 });
 
 test('CLI localization preserves flags, overrides the environment and leaves structured output unchanged', () => {
@@ -109,7 +133,7 @@ test('CLI localization preserves flags, overrides the environment and leaves str
   for (const code of codes) {
     const output = run('--lang',code,'--help');
     assert.ok(output.includes(catalog('cli',code).summary));
-    assert.ok(output.includes('hecue restore-config SOURCE --project P'));
+    assert.ok(output.includes('hecue-recall restore-config SOURCE --project P'));
     assert.ok(output.includes('HECUE_KEY') && output.includes('HECUE_TOKEN'));
   }
   const search = code => JSON.parse(run('search','trip GPX','--demo','--match','thread','--json','--lang',code));

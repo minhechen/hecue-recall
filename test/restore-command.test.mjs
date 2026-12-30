@@ -47,7 +47,7 @@ function seed(file) {
 test('printing a fragment and starting a session without history create no archive or tool settings', t => {
   const { home,run } = profile(t);
   const { config } = JSON.parse(run(['restore-config','codex','--project',project]).stdout);
-  assert.equal(config.hooks.SessionStart[0].hooks[0].command,'hecue restore codex ' + encoded);
+  assert.equal(config.hooks.SessionStart[0].hooks[0].command,'hecue-recall restore codex ' + encoded);
   assert.deepEqual(JSON.parse(run(['restore','codex',encoded],startup).stdout),{});
   assert.deepEqual(readdirSync(home),[]);
 });
@@ -62,7 +62,7 @@ test('generated startup commands keep shell syntax inside one base64url argument
     const [hook] = isCursor ? config.hooks.sessionStart : config.hooks.SessionStart[0].hooks;
     // Check the exact token list before running the CLI directly, without a shell.
     const tokens = hook.command.split(' ');
-    assert.deepEqual(tokens,['hecue','restore',source,encoded,'--remote-only']);
+    assert.deepEqual(tokens,['hecue-recall','restore',source,encoded,'--remote-only']);
     const event = { ...(isCursor ? cursor : startup), project:'Elsewhere', remoteOnly:false };
     const result = JSON.parse(run(tokens.slice(1),event).stdout);
     const text = isCursor ? result.additional_context : result.hookSpecificOutput.additionalContext;
@@ -91,7 +91,7 @@ test('restore-config safely carries a pinned conversation, device label and orig
     const filters = [flag,'--device',device,'--session',selected.sessionId];
     const {config} = JSON.parse(run(['restore-config','claude','--project',project,...filters]).stdout);
     const args = config.hooks.SessionStart[0].hooks[0].command.split(' ');
-    assert.deepEqual(args,['hecue','restore','claude',encoded,flag,
+    assert.deepEqual(args,['hecue-recall','restore','claude',encoded,flag,
       '--device64=' + Buffer.from(device).toString('base64url'),'--session=' + selected.sessionId]);
     const actual = run(args.slice(1),startup).stdout;
     assert.equal(actual,run(['restore','claude','--project',project,...filters],startup).stdout);
@@ -121,7 +121,7 @@ test('invalid configuration fails before creating a profile or printing a usable
     ['claude','--project',project,'--remote-only','--local-only']]) {
     const result = run(['restore-config',...args],'',1);
     assert.equal(result.stdout,'');
-    assert.match(result.stderr,/Hecue:/);
+    assert.match(result.stderr,/Hecue Recall:/);
   }
   assert.deepEqual(readdirSync(home),[]);
 });

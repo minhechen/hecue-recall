@@ -63,7 +63,7 @@ const purgeProof = (token, pairs) => createHmac('sha256', token)
 function vault(key) {
   check(typeof key === 'string' && /^[A-Za-z0-9_-]{43}$/.test(key)
     && Buffer.from(key, 'base64url').toString('base64url') === key,
-  'Set HECUE_KEY to a 32-byte base64url key from hecue keygen.');
+  'Set HECUE_KEY to a 32-byte base64url key from hecue-recall keygen.');
   const derive = label => hkdfSync('sha256', Buffer.from(key, 'base64url'), FORMAT, label, 32);
   const cipherKey = derive('cipher');
   const nameKey = derive('name');

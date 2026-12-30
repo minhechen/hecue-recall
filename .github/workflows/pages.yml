@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.repository == 'minhechen/hecue' && github.ref == 'refs/heads/main'
+    if: github.repository == 'minhechen/hecue-recall' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:

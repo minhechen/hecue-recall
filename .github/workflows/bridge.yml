@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   round-trip:
-    if: github.repository == 'minhechen/hecue'
+    if: github.repository == 'minhechen/hecue-recall'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:

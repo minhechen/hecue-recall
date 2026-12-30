@@ -1,5 +1,5 @@
 {
-  "name": "hecue-desktop-build",
+  "name": "hecue-recall-desktop-build",
   "private": true,
   "type": "module",
   "scripts": {

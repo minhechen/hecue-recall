@@ -182,7 +182,7 @@
   <path d="m65 344 9 6m6 4 5 3" stroke="#0b453a" stroke-width="2.5"/>
   <path d="m130 386 9 6q5 3 14 0l28-8" stroke="#f2ffef" stroke-width="1.5"/>
 
-  <!-- Floating two-sided Hecue tile. -->
+  <!-- Floating two-sided Hecue Recall tile. -->
   <g transform="translate(251 131) rotate(-10)">
     <rect x="-7" y="7" width="84" height="84" rx="22" fill="#209f7b" stroke="#0b5148" stroke-width="2.5"/>
     <path d="M-6 21Q-3 5 16 1h49l14 66q-6 23-24 23H17Q-6 90-6 68Z" fill="url(#he-rim)"/>

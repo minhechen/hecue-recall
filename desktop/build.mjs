@@ -28,7 +28,8 @@ mkdirSync(out, { recursive: true });
 const temp = mkdtempSync(join(out, 'stage-'));
 const stage = join(temp, 'app');
 const version = manifest.version;
-const archive = join(out, ['Hecue', version, mac ? 'mac' : 'win', arch].join('-') + '.zip');
+const displayName = 'Hecue Recall';
+const archive = join(out, ['Hecue-Recall', version, mac ? 'mac' : 'win', arch].join('-') + '.zip');
 
 // Stage only the runtime. Never package a checkout, its local configuration or build dependencies.
 function copyRuntime(dir) {
@@ -95,8 +96,9 @@ try {
     mkdirSync(dirname(join(stage, file)), { recursive: true });
     copyFileSync(join(root, file), join(stage, file));
   }
+  // Preserve the Electron profile and executable paths used by existing login and restore hooks.
   writeFileSync(join(stage, 'package.json'), JSON.stringify({
-    ...manifest, productName: 'Hecue', main: 'desktop/main.mjs',
+    ...manifest, name: 'hecue', productName: 'Hecue', main: 'desktop/main.mjs',
   }));
   step = 'icon generation';
   const icon = makeIcon();
@@ -106,11 +108,11 @@ try {
     platform, arch, out, dir: stage, asar: true, prune: false, overwrite: true,
     electronVersion: tools.devDependencies.electron, download: { checksums },
     icon: mac ? undefined : icon, appCategoryType: 'public.app-category.developer-tools',
-    win32metadata: { CompanyName: 'Hecue contributors' },
+    win32metadata: { CompanyName: 'Hecue Recall contributors', ProductName: displayName, FileDescription: displayName },
     extendInfo: {
       NSAppTransportSecurity: { NSAllowsLocalNetworking: true },
-      NSLocalNetworkUsageDescription: 'Connect to a paired computer on your local network to sync Hecue chats.',
-      NSCameraUsageDescription: 'Scan a pairing QR code to connect another device to Hecue.',
+      NSLocalNetworkUsageDescription: 'Connect to a paired computer on your local network to sync Hecue Recall chats.',
+      NSCameraUsageDescription: 'Scan a pairing QR code to connect another device to Hecue Recall.',
     },
   });
   const app = join(dir, mac ? 'Hecue.app' : 'Hecue.exe');
@@ -131,8 +133,11 @@ try {
     // Packager leaves these beside the bundle. The macOS zip only contains the app.
     copyFileSync(join(dir, 'LICENSE'), join(resources, 'LICENSE.electron.txt'));
     copyFileSync(join(dir, 'LICENSES.chromium.html'), join(resources, 'LICENSES.chromium.html'));
+    // Packager derives the display name from the executable, even when extendInfo supplies it.
+    const plist = join(app, 'Contents', 'Info.plist');
+    execFileSync('plutil', ['-replace', 'CFBundleDisplayName', '-string', displayName, plist]);
     for (const permission of ['Microphone', 'AudioCapture', 'BluetoothAlways', 'BluetoothPeripheral']) {
-      execFileSync('plutil', ['-remove', 'NS' + permission + 'UsageDescription', join(app, 'Contents', 'Info.plist')]);
+      execFileSync('plutil', ['-remove', 'NS' + permission + 'UsageDescription', plist]);
     }
     step = 'Mac signing and verification';
     await finishMac({ app, temp, signing, arch, version });

@@ -4,7 +4,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Ideas are welcome. Use a fictional example and omit private chats, keys and file paths.
+        What could Hecue Recall do better? Use a fictional example and omit private chats, keys and file paths.
   - type: textarea
     id: problem
     attributes:

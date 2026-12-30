@@ -1,14 +1,14 @@
 # Choose a language
 
-Hecue supports 13 interface languages. Try the [interactive demo](https://minhechen.github.io/hecue/demo/) with sample conversations.
+Hecue Recall supports 13 interface languages. Try the [interactive demo](https://minhechen.github.io/hecue-recall/demo/) with sample conversations.
 
 ## Dashboard and Desktop
 
-Select the **globe button** at the top right and choose a language by its native name. The setup page (`hecue setup`) and [Hecue Desktop](../desktop/README.md) remember this choice in the local archive. If they open the same archive, they share the preference. Paired computers keep their own preferences.
+Select the **globe button** at the top right and choose a language by its native name. The setup page (`hecue-recall setup`) and [Hecue Recall Desktop](../desktop/README.md) remember this choice in the local archive. If they open the same archive, they share the preference. Paired computers keep their own preferences.
 
 Changing languages leaves messages, project labels and device names untouched. You can still search for a phrase in the language you originally used.
 
-Hecue uses your browser or system language preferences when there is no saved choice. For Chinese, an explicit script takes priority. `zh-Hant` selects Traditional Chinese and `zh-Hans` selects Simplified Chinese. Without a script, `zh-TW`, `zh-HK` and `zh-MO` select Traditional Chinese. Other Chinese locales, including `zh`, select Simplified Chinese. Portuguese locales such as `pt` and `pt-PT` use Brazilian Portuguese. If no preference matches, Hecue falls back to English.
+Hecue Recall uses your browser or system language preferences when there is no saved choice. For Chinese, an explicit script takes priority. `zh-Hant` selects Traditional Chinese and `zh-Hans` selects Simplified Chinese. Without a script, `zh-TW`, `zh-HK` and `zh-MO` select Traditional Chinese. Other Chinese locales, including `zh`, select Simplified Chinese. Portuguese locales such as `pt` and `pt-PT` use Brazilian Portuguese. If no preference matches, Hecue Recall falls back to English.
 
 ## Command line
 

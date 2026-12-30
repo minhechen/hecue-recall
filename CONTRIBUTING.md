@@ -1,4 +1,4 @@
-# Contributing to Hecue
+# Contributing to Hecue Recall
 
 Thanks for helping people find their past conversations. A small bug report, a clearer setup step, a translation fix or a new parser test is a great first contribution.
 
@@ -19,7 +19,7 @@ The demo uses synthetic conversations in memory. Stop it with Ctrl+C.
 - **Search and storage** live in `src/store.mjs`. Try repeated prompts, short search terms and non-English text.
 - **Interface changes** live in `web/`. Try a narrow screen and keyboard navigation. Use the globe button in the demo to check long labels and different writing systems.
 
-For a new client or a change to the sync format, [open an issue](https://github.com/minhechen/hecue/issues/new/choose) to discuss the use case and compatibility.
+For a new client or a change to the sync format, [open an issue](https://github.com/minhechen/hecue-recall/issues/new/choose) to discuss the use case and compatibility.
 
 ## Update a translation
 
@@ -33,6 +33,10 @@ Run both checks from the checkout, then inspect the translated pages under `dist
 npm test
 node site/build.mjs
 ```
+
+## Keep existing archives compatible
+
+Use **Hecue Recall** for the app name and `hecue-recall` for the CLI. Keep the `~/.hecue` archive location, `HECUE_*` settings, MCP server identifier `hecue`, and sync formats stable. Historical release notes refer to the original executable, tags and downloads. Use [the migration steps](README.md#run-from-source) when testing manually configured hooks.
 
 ## Protect private data
 

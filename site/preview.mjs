@@ -18,9 +18,9 @@ h1{font-size:78px;margin:0 0 30px;line-height:1.05}
 p,:lang(zh-CN) p{font-size:24px;line-height:1.4;color:var(--soft)}
 .repo{position:absolute;left:72px;bottom:64px;font:500 19px var(--mono);letter-spacing:-.025em;color:var(--green)}
 </style>
-<div class="brand"><img width="50" height="50" src="../web/icon.svg" alt="">Hecue</div>
+<div class="brand"><img width="50" height="50" src="../web/icon.svg" alt="">Hecue Recall</div>
 <main><h1>${t('Ask in Codex.','在 Codex 提问，')}<br><em>${t('Find it in Cursor.','用 Cursor 找回。')}</em></h1>
 <p>${t('Search Codex, Claude Code and Cursor chats<br>across computers. Sync with your own storage.','跨设备搜索 Codex、Claude Code 和 Cursor 的对话。<br>用自己的存储空间加密同步。')}</p></main>
 <div class="art"><img src="../site/devices.svg" alt=""></div>
-<div class="repo">github.com/minhechen/hecue</div></html>`);
+<div class="repo">github.com/minhechen/hecue-recall</div></html>`);
 }

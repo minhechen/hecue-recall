@@ -10,7 +10,7 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: Include the hub version or commit, OS, Node version and relevant AI client version.
+      description: Include the Hecue Recall version or commit, OS, Node version and relevant AI client version.
     validations:
       required: true
   - type: textarea

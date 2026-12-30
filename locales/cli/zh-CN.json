@@ -21,17 +21,17 @@
   "restore": "从标准输入读取启动事件",
   "origin": "将恢复命令的范围限制为已接收或本机消息",
   "device": "按完整的设备名称筛选消息",
-  "session": "指定 Hecue 会话，可选择 7 天前的记录",
+  "session": "指定 Hecue Recall 会话，可选择 7 天前的记录",
   "keygen": "生成新的随机密钥，仅显示一次",
   "sync": "接收和发送加密消息",
   "relay": "在本机回环地址运行私有中继",
   "sources": "SOURCE 可选 codex、claude 或 cursor。用 --home DIR 或 HECUE_HOME 指定独立的存储目录。",
   "grouping": "导入和钩子默认采用本机的项目分组规则。使用 --project 可覆盖该设置。",
   "searchInfo": "搜索默认使用 --match message。通过 --limit N 和 --offset N 分页，偏移量从 0 开始。",
-  "example": "用 hecue search \"trip GPX\" --match thread --demo 试搜示例数据。",
+  "example": "用 hecue-recall search \"trip GPX\" --match thread --demo 试搜示例数据。",
   "watch": "监视模式每 10 秒检查一次。用 --interval SECONDS 修改间隔，按 Ctrl+C 停止。",
   "sharing": "同步使用 HECUE_KEY。HTTP 同步和中继还需单独设置 HECUE_TOKEN。",
-  "readMore": "配置和数据处理说明见 https://github.com/minhechen/hecue",
+  "readMore": "配置和数据处理说明见 https://github.com/minhechen/hecue-recall",
   "language": "使用 --lang CODE 或 HECUE_LANG 设置语言。",
   "privateLink": "这是私有设置链接。保持终端开启，按 Ctrl+C 停止。",
   "deviceName": "设备名为 {name}",
@@ -62,5 +62,5 @@
   "unknownId": "找不到此会话 ID",
   "input": "请选择已存在的对话文件或目录",
   "syncHelp": "同步需要目录或网址，范围涵盖全部记录。使用 --home 可分开存储项目。",
-  "hookError": "Hecue 无法处理此事件。请检查钩子配置。"
+  "hookError": "Hecue Recall 无法处理此事件。请检查钩子配置。"
 }

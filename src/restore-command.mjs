@@ -11,7 +11,7 @@ export function restoreCommand(source, project, remoteOnly = false, filters = {}
     throw new Error('Conflicting restore scope');
   }
   const { localOnly, device, sessionId } = validateSelection({ ...filters, remoteOnly });
-  const args = ['hecue', 'restore', source, '--project64=' + Buffer.from(project).toString('base64url')];
+  const args = ['hecue-recall', 'restore', source, '--project64=' + Buffer.from(project).toString('base64url')];
   if (remoteOnly) args.push('--remote-only');
   if (localOnly) args.push('--local-only');
   if (device) args.push('--device64=' + Buffer.from(device).toString('base64url'));

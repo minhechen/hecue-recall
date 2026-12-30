@@ -32,7 +32,7 @@ const policy = [
 export function buildViewer() {
   const html = asset('index.html')
     .replace('<!-- languages -->', () => languageData())
-    .replace('<title>Hecue</title>', `<title>Hecue · Interactive demo</title>
+    .replace('<title>Hecue Recall</title>', `<title>Hecue Recall · Interactive demo</title>
     <meta http-equiv="Content-Security-Policy" content="${policy}">
     <meta http-equiv="x-dns-prefetch-control" content="off">
     <meta name="description" content="Search sample Codex, Claude Code and Cursor conversations offline. Filter by project and device, then copy the context.">`)
@@ -40,7 +40,7 @@ export function buildViewer() {
     .replace('<link rel="stylesheet" href="/style.css">', () => '<style>' + css + '</style>')
     .replace('<script type="module" src="/app.js"></script>', '')
     .replace('<button class="icon-button" id="refresh"', `<button hidden class="icon-button" id="share-search" data-label="shareSearch" data-icon="link"><span data-text="shareSearch"></span></button>
-        <a class="source-link" href="https://github.com/minhechen/hecue" target="_blank" rel="noreferrer">GitHub ↗</a>
+        <a class="source-link" href="https://github.com/minhechen/hecue-recall" target="_blank" rel="noreferrer">GitHub ↗</a>
         <button hidden class="icon-button" id="refresh"`)
     .replace('</body>', () => `<script id="hecue-samples" type="application/json">${sampleData()}</script>
     <script type="module">${script}</script>

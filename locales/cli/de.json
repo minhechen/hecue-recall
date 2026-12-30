@@ -21,17 +21,17 @@
   "restore": "Startereignis von stdin lesen",
   "origin": "Beide Wiederherstellungsbefehle auf empfangene oder lokale Nachrichten beschränken",
   "device": "Nachrichten nach exaktem Gerätenamen filtern",
-  "session": "Hecue-Gespräch festlegen, auch wenn es älter als 7 Tage ist",
+  "session": "Hecue Recall-Gespräch festlegen, auch wenn es älter als 7 Tage ist",
   "keygen": "Neuen Zufallsschlüssel einmal ausgeben",
   "sync": "Verschlüsselte Nachrichten abrufen und senden",
   "relay": "Privaten Relay-Server auf der Loopback-Adresse starten",
   "sources": "SOURCE ist codex, claude oder cursor. Verwenden Sie --home DIR oder HECUE_HOME für einen separaten Speicher.",
   "grouping": "import und hook verwenden standardmäßig die lokale Projektgruppierung. Mit --project können Sie diese überschreiben.",
   "searchInfo": "Die Suche verwendet standardmäßig --match message. Blättern Sie mit --limit N und --offset N durch die Ergebnisse. Die Zählung beginnt bei null.",
-  "example": "Beispielsuche mit hecue search \"trip GPX\" --match thread --demo",
+  "example": "Beispielsuche mit hecue-recall search \"trip GPX\" --match thread --demo",
   "watch": "Die Überwachung prüft alle 10 Sekunden auf Änderungen. Intervall mit --interval SECONDS ändern. Mit Ctrl+C beenden.",
   "sharing": "Die Synchronisierung nutzt HECUE_KEY. Für HTTP-Sync und Relay benötigen Sie zusätzlich ein separates HECUE_TOKEN.",
-  "readMore": "Informationen zu Konfiguration und Datenverarbeitung unter https://github.com/minhechen/hecue",
+  "readMore": "Informationen zu Konfiguration und Datenverarbeitung unter https://github.com/minhechen/hecue-recall",
   "language": "Sprache mit --lang CODE oder HECUE_LANG festlegen.",
   "privateLink": "Privater Einrichtungslink. Lassen Sie dieses Terminal geöffnet. Mit Ctrl+C beenden.",
   "deviceName": "Gerät: {name}",
@@ -62,5 +62,5 @@
   "unknownId": "Unbekannte Gesprächs-ID",
   "input": "Wählen Sie eine vorhandene Protokolldatei oder ein Verzeichnis aus",
   "syncHelp": "Die Synchronisierung benötigt ein Verzeichnis oder eine URL und umfasst immer den gesamten Speicher. Trennen Sie Projekte mit --home.",
-  "hookError": "Hecue konnte dieses Ereignis nicht verarbeiten. Prüfen Sie die Hook-Konfiguration."
+  "hookError": "Hecue Recall konnte dieses Ereignis nicht verarbeiten. Prüfen Sie die Hook-Konfiguration."
 }

@@ -21,17 +21,17 @@
   "restore": "Lire un événement de démarrage sur l’entrée standard",
   "origin": "Limiter la restauration aux messages reçus ou locaux",
   "device": "Filtrer par nom exact d’appareil",
-  "session": "Épingler une conversation Hecue, même si elle date de plus de 7 jours",
+  "session": "Épingler une conversation Hecue Recall, même si elle date de plus de 7 jours",
   "keygen": "Afficher une nouvelle clé aléatoire une seule fois",
   "sync": "Recevoir et envoyer des messages chiffrés",
   "relay": "Exécuter un relais privé sur l’interface de bouclage",
   "sources": "SOURCE accepte codex, claude ou cursor. Utilisez --home DIR ou HECUE_HOME pour séparer les archives.",
   "grouping": "L’import et les hooks suivent le regroupement local par projet. Utilisez --project pour le remplacer.",
   "searchInfo": "La recherche utilise --match message par défaut. Utilisez --limit N et --offset N pour paginer à partir de zéro.",
-  "example": "Essayez hecue search \"trip GPX\" --match thread --demo pour tester la recherche.",
+  "example": "Essayez hecue-recall search \"trip GPX\" --match thread --demo pour tester la recherche.",
   "watch": "La surveillance vérifie les modifications toutes les 10 secondes. Réglez la fréquence avec --interval SECONDS et arrêtez avec Ctrl+C.",
   "sharing": "La synchronisation utilise HECUE_KEY. La synchronisation HTTP et le relais nécessitent un HECUE_TOKEN distinct.",
-  "readMore": "Consultez https://github.com/minhechen/hecue pour la configuration et le traitement des données.",
+  "readMore": "Consultez https://github.com/minhechen/hecue-recall pour la configuration et le traitement des données.",
   "language": "Réglez la langue avec --lang CODE ou HECUE_LANG.",
   "privateLink": "Lien de configuration privé. Gardez le terminal ouvert. Appuyez sur Ctrl+C pour arrêter.",
   "deviceName": "Appareil · {name}",
@@ -62,5 +62,5 @@
   "unknownId": "Identifiant de conversation inconnu",
   "input": "Sélectionnez un fichier de conversation ou un dossier existant",
   "syncHelp": "La synchronisation requiert un dossier ou une URL et inclut toujours toute l’archive. Utilisez --home pour isoler les projets.",
-  "hookError": "Hecue n’a pas pu traiter cet événement. Vérifiez la configuration du hook."
+  "hookError": "Hecue Recall n’a pas pu traiter cet événement. Vérifiez la configuration du hook."
 }

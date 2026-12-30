@@ -222,7 +222,7 @@ dl div:last-child { border:0 }
 .panel details { margin-top:18px; padding-top:14px; border-top:1px solid var(--line); font-size:13px }
 .panel summary { cursor:pointer; font-weight:600; color:var(--accent) }
 .command { display:flex; align-items:center; background:var(--soft); border-radius:8px; padding:4px 6px }
-.command code { flex:1; min-width:0; white-space:pre-wrap }
+.command code { flex:1; min-width:0; white-space:pre-wrap; overflow-wrap:anywhere }
 .guide { display:inline-block; margin-top:10px }
 .age,.choice { display:flex; gap:8px; align-items:center; margin:16px 0 8px; font-size:13px; font-weight:500 }
 .age input { width:92px; margin-top:0 }

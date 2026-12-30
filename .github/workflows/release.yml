@@ -1,4 +1,4 @@
-name: Desktop builds and releases
+name: Hecue Recall desktop builds and releases
 
 on:
   push:
@@ -26,12 +26,12 @@ jobs:
           [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           gh release view "$GITHUB_REF_NAME" --json isDraft,assets | jq -e '.isDraft and (.assets | length == 2)'
           for arch in arm64 x64; do
-            gh release download "$GITHUB_REF_NAME" --pattern "Hecue-${GITHUB_REF_NAME#v}-mac-$arch.zip"
+            gh release download "$GITHUB_REF_NAME" --pattern "Hecue-Recall-${GITHUB_REF_NAME#v}-mac-$arch.zip"
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: notarized
-          path: Hecue-*.zip
+          path: Hecue-Recall-*.zip
           if-no-files-found: error
           compression-level: 0
           retention-days: 2
@@ -82,10 +82,10 @@ jobs:
           name: notarized
           path: notarized
       - run: npm ci --prefix desktop --ignore-scripts
-      - name: Package Hecue on Windows
+      - name: Package Hecue Recall on Windows
         if: runner.os == 'Windows'
         run: npm run build --prefix desktop -- --arch x64
-      - name: Package Hecue on macOS and verify any signed draft
+      - name: Package Hecue Recall on macOS and verify any signed draft
         if: runner.os == 'macOS'
         shell: bash
         env:
@@ -94,7 +94,7 @@ jobs:
         run: |
           if [[ "$GITHUB_REF_TYPE" == tag && -n "$TEAM" ]]; then
             export HECUE_MAC_TEAM="$TEAM"
-            export HECUE_MAC_DRAFT="$GITHUB_WORKSPACE/notarized/Hecue-${GITHUB_REF_NAME#v}-mac-$ARCH.zip"
+            export HECUE_MAC_DRAFT="$GITHUB_WORKSPACE/notarized/Hecue-Recall-${GITHUB_REF_NAME#v}-mac-$ARCH.zip"
           fi
           npm run build --prefix desktop -- --arch "$ARCH"
       - name: Check the packaged app with an isolated profile
@@ -104,7 +104,7 @@ jobs:
         if: github.ref_type == 'tag'
         with:
           name: ${{ runner.os == 'Windows' && vars.HECUE_WINDOWS_PUBLISHER != '' && 'unsigned-windows' || format('desktop-{0}-{1}', matrix.os, matrix.arch) }}
-          path: desktop/dist/Hecue-*.zip
+          path: desktop/dist/Hecue-Recall-*.zip
           if-no-files-found: error
           compression-level: 0
           retention-days: 2
@@ -123,7 +123,7 @@ jobs:
         with:
           name: unsigned-windows
       - name: Extract the tested Windows package
-        run: tar.exe -xf "Hecue-$($env:GITHUB_REF_NAME.Substring(1))-win-x64.zip"
+        run: tar.exe -xf "Hecue-Recall-$($env:GITHUB_REF_NAME.Substring(1))-win-x64.zip"
       - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
         with:
           client-id: ${{ vars.HECUE_AZURE_CLIENT_ID }}
@@ -143,7 +143,7 @@ jobs:
         env:
           PUBLISHER: ${{ vars.HECUE_WINDOWS_PUBLISHER }}
         run: |
-          $zip = "Hecue-$($env:GITHUB_REF_NAME.Substring(1))-win-x64.zip"
+          $zip = "Hecue-Recall-$($env:GITHUB_REF_NAME.Substring(1))-win-x64.zip"
           tar.exe -a -cf $zip Hecue-win32-x64
           if ($LASTEXITCODE -ne 0) { throw 'Could not package signed app.' }
           Expand-Archive -LiteralPath $zip -DestinationPath check
@@ -155,7 +155,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: desktop-signed-windows
-          path: Hecue-*.zip
+          path: Hecue-Recall-*.zip
           if-no-files-found: error
           compression-level: 0
           retention-days: 2
@@ -193,9 +193,9 @@ jobs:
           npm pack --offline --ignore-scripts --pack-destination dist
           cd dist
           for platform in mac-arm64 mac-x64 win-x64; do
-            unzip -tq "Hecue-${GITHUB_REF_NAME#v}-$platform.zip"
+            unzip -tq "Hecue-Recall-${GITHUB_REF_NAME#v}-$platform.zip"
           done
-          sha256sum Hecue-*.zip hecue-demo.html *.tgz > SHA256SUMS
+          sha256sum Hecue-Recall-*.zip hecue-demo.html *.tgz > SHA256SUMS
       - name: Publish verified artifacts and signing status
         env:
           GH_TOKEN: ${{ github.token }}
@@ -206,21 +206,21 @@ jobs:
           win='Unsigned executable.'
           if [[ -n "$TEAM" ]]; then mac='Developer ID signed and notarized by Apple.'; fi
           if [[ -n "$PUBLISHER" ]]; then win='Hecue.exe has a timestamped Authenticode signature.'; fi
-          printf '\n## Desktop signatures\n\n- macOS · %s\n- Windows · %s\n' "$mac" "$win" >> docs/release.md
+          printf '\n## Desktop signatures\n\n- macOS · %s\n- Windows · %s\n' "$mac" "$win" >> desktop/release.md
           if [[ -z "$TEAM" ]]; then
-            gh release create "$GITHUB_REF_NAME" --verify-tag --title "Hecue $GITHUB_REF_NAME" \
-              --notes-file docs/release.md dist/Hecue-*.zip dist/hecue-demo.html dist/*.tgz dist/SHA256SUMS
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "Hecue Recall $GITHUB_REF_NAME" \
+              --notes-file desktop/release.md dist/Hecue-Recall-*.zip dist/hecue-demo.html dist/*.tgz dist/SHA256SUMS
           else
             gh release view "$GITHUB_REF_NAME" --json isDraft | jq -e '.isDraft'
-            gh release upload "$GITHUB_REF_NAME" dist/Hecue-*-win-x64.zip dist/hecue-demo.html dist/*.tgz dist/SHA256SUMS
+            gh release upload "$GITHUB_REF_NAME" dist/Hecue-Recall-*-win-x64.zip dist/hecue-demo.html dist/*.tgz dist/SHA256SUMS
             # Recheck every asset against the bytes tested in this run before making the draft public.
             id=$(gh release view "$GITHUB_REF_NAME" --json databaseId --jq .databaseId)
             gh api "repos/$GITHUB_REPOSITORY/releases/$id" > "$RUNNER_TEMP/draft.json"
             jq -e '.draft and (.assets | length == 6)' "$RUNNER_TEMP/draft.json"
-            for file in dist/Hecue-*.zip dist/hecue-demo.html dist/*.tgz dist/SHA256SUMS; do
+            for file in dist/Hecue-Recall-*.zip dist/hecue-demo.html dist/*.tgz dist/SHA256SUMS; do
               digest="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
               jq -e --arg file "${file##*/}" --arg digest "$digest" \
                 'any(.assets[]; .name == $file and .digest == $digest)' "$RUNNER_TEMP/draft.json"
             done
-            gh release edit "$GITHUB_REF_NAME" --draft=false --title "Hecue $GITHUB_REF_NAME" --notes-file docs/release.md
+            gh release edit "$GITHUB_REF_NAME" --draft=false --title "Hecue Recall $GITHUB_REF_NAME" --notes-file desktop/release.md
           fi

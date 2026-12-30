@@ -21,17 +21,17 @@
   "restore": "표준 입력에서 시작 이벤트 읽기",
   "origin": "두 복원 명령에서 받은 메시지 또는 이 기기의 메시지만 사용",
   "device": "저장된 기기 이름이 정확히 일치하는 메시지만 표시",
-  "session": "Hecue 대화 지정. 7일보다 오래된 기록도 선택 가능",
+  "session": "Hecue Recall 대화 지정. 7일보다 오래된 기록도 선택 가능",
   "keygen": "새 무작위 키를 한 번만 출력",
   "sync": "암호화된 메시지 주고받기",
   "relay": "루프백 주소에서 비공개 릴레이 실행",
   "sources": "SOURCE에는 codex, claude 또는 cursor를 지정하세요. 별도 저장소는 --home DIR 또는 HECUE_HOME으로 지정하세요.",
   "grouping": "가져오기와 훅에는 기본적으로 이 기기의 프로젝트 분류가 적용됩니다. --project로 변경할 수 있습니다.",
   "searchInfo": "기본 검색 방식은 --match message입니다. --limit N과 --offset N으로 페이지를 지정합니다. 오프셋은 0부터 시작합니다.",
-  "example": "hecue search \"trip GPX\" --match thread --demo 로 예시 검색을 해 보세요.",
+  "example": "hecue-recall search \"trip GPX\" --match thread --demo 로 예시 검색을 해 보세요.",
   "watch": "감시 모드에서는 10초마다 확인합니다. --interval SECONDS로 간격을 바꾸고 Ctrl+C로 중지하세요.",
   "sharing": "동기화는 HECUE_KEY를 사용합니다. HTTP 동기화와 릴레이에는 별도의 HECUE_TOKEN이 필요합니다.",
-  "readMore": "설정과 데이터 처리 방법은 https://github.com/minhechen/hecue 에서 확인하세요.",
+  "readMore": "설정과 데이터 처리 방법은 https://github.com/minhechen/hecue-recall 에서 확인하세요.",
   "language": "--lang CODE 또는 HECUE_LANG으로 언어를 설정하세요.",
   "privateLink": "비공개 설정 링크입니다. 이 터미널을 열어 두세요. 중지하려면 Ctrl+C를 누르세요.",
   "deviceName": "기기 이름 {name}",
@@ -62,5 +62,5 @@
   "unknownId": "알 수 없는 대화 ID입니다",
   "input": "기존 대화 기록 파일이나 디렉터리를 선택하세요",
   "syncHelp": "동기화할 디렉터리나 URL을 지정하세요. 항상 저장소 전체가 동기화됩니다. 프로젝트를 분리하려면 --home을 사용하세요.",
-  "hookError": "Hecue가 이 이벤트를 처리하지 못했습니다. 훅 설정을 확인하세요."
+  "hookError": "Hecue Recall이 이 이벤트를 처리하지 못했습니다. 훅 설정을 확인하세요."
 }

@@ -1,6 +1,6 @@
-# Hecue desktop
+# Hecue Recall desktop
 
-Download a ZIP from [GitHub Releases](https://github.com/minhechen/hecue/releases). The app includes Electron, Node.js and SQLite. You can start without installing developer tools or opening a terminal.
+Download a ZIP from [GitHub Releases](https://github.com/minhechen/hecue-recall/releases). The app includes Electron, Node.js and SQLite. You can start without installing developer tools or opening a terminal.
 
 | Computer | Filename ending | Open |
 | --- | --- | --- |
@@ -8,18 +8,20 @@ Download a ZIP from [GitHub Releases](https://github.com/minhechen/hecue/release
 | Mac with Intel | `-mac-x64.zip` | Unzip, move **Hecue.app** to Applications and open it. |
 | Windows x64 | `-win-x64.zip` | Choose **Extract All**, then run **Hecue.exe** inside the extracted folder. Keep the files together. |
 
+New release ZIPs start with `Hecue-Recall-`. The [original v0.4.0 release](https://github.com/minhechen/hecue/releases/tag/v0.4.0) used `Hecue-`. For upgrades, quit the older app and keep the installation path unchanged. The executable names, Windows folder `Hecue-win32-x64`, macOS bundle ID, login item and archive location remain compatible with existing installations. An existing restore hook uses the installed executable's path.
+
 Read the signing status on the release page. Gatekeeper or SmartScreen may warn or block launch, particularly for an ad hoc Mac build or an unsigned Windows executable. Compare the ZIP's SHA-256 digest with `SHA256SUMS` on the same release before opening it. If your organization requires publisher signatures, follow its software approval process.
 
 ## First use
 
-1. Open Hecue on both computers. On the first, preview a recent conversation, check the [suggested project](../docs/capture.md#project-grouping) and approve the import. Use the [globe button](../docs/localization.md) to change the interface language.
+1. Open Hecue Recall on both computers. On the first, preview a recent conversation, check the [suggested project](../docs/capture.md#project-grouping) and approve the import. Use the [globe button](../docs/localization.md) to change the interface language.
 2. On the first computer, choose **Connect a computer**. Select **Same network** on a trusted LAN or **Different networks** to choose a bridge, then display a code.
 3. From the other computer’s welcome screen, choose **Scan or enter a code**. Scan the QR, choose a screenshot or type the code. Select the same bridge if prompted. Confirm on both computers only if all six digits match.
 4. Watch the sync status on the receiving computer. It shows the last sync, pending changes or sent and received counts. Click **New message** or **View last received message** to open the conversation at that line.
 
-Across networks, keep both computers online. We recommend **Your own bridge** so you control the quota. [Review the template](https://github.com/minhechen/hecue/tree/main/bridge), [deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/minhechen/hecue/tree/main/bridge) and paste the same Workers hostname on both computers.
+Across networks, keep both computers online. We recommend **Your own bridge** so you control the quota. [Review the template](https://github.com/minhechen/hecue-recall/tree/main/bridge), [deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/minhechen/hecue-recall/tree/main/bridge) and paste the same Workers hostname on both computers.
 
-In the official app, you can also choose **Free Hecue bridge** on both computers without entering an address. Sync may pause if the shared daily quota runs out. Hecue never switches bridges automatically.
+In the official app, you can also choose **Free Hecue bridge** on both computers without entering an address. Sync may pause if the shared daily quota runs out. Hecue Recall never switches bridges automatically.
 
 Pairing shares both archives and deletions. Keep both apps running for live sync. Internet pairing lets the bridge see IP addresses, connection times and traffic sizes. Conversation contents are encrypted end to end.
 
@@ -27,14 +29,14 @@ Pairing shares both archives and deletions. Keep both apps running for live sync
 
 After a Codex conversation reaches your second computer, you can use it as background in a new Claude Code chat.
 
-1. Open the destination client once to create its settings directory. Keep Hecue in a permanent location.
-2. In Hecue Desktop, open **Auto-restore**, choose the project label and destination client, set **Message source** to **Received only** and select **Preview**.
+1. Open the destination client once to create its settings directory. Keep Hecue Recall in a permanent location.
+2. In Hecue Recall Desktop, open **Auto-restore**, choose the project label and destination client, set **Message source** to **Received only** and select **Preview**.
 3. Click **Choose folder and enable**. Select your exact working directory. Check the folder and client settings file before approving the startup hook.
 4. Restart the client, approve the hook if prompted and open a new chat in that folder. Subdirectories and multi-root workspaces do not match. Cursor can receive the excerpt after the first prompt.
 
 Auto-restore is optional. Each new chat can receive up to six messages from the latest matching conversation in the past seven days, including messages that arrive after your preview. The model provider may receive this text. A shared label can cover several repositories. Use a dedicated label for private work.
 
-Choose **Auto-restore → Disable** before moving or uninstalling Hecue. A custom `HECUE_HOME` requires manual hook setup. See [Auto-restore setup, permissions and troubleshooting](../docs/restore.md).
+Choose **Auto-restore → Disable** before moving or uninstalling Hecue Recall. A custom `HECUE_HOME` requires manual hook setup. See [Auto-restore setup, permissions and troubleshooting](../docs/restore.md).
 
 ### Choose a source or a single conversation
 
@@ -52,11 +54,11 @@ If you already mirror a private folder with OneDrive, iCloud Drive or another se
 1. On one computer choose **Create a folder exchange**, select the folder and confirm. Choose **Copy setup key**. Send the key privately to your second computer.
 2. Wait for your drive to finish syncing. On the second computer copy the key, choose **Paste key and choose folder** and select the matching folder containing `hecue-v1`.
 
-Setup keys expire after 24 hours. Treat them like passwords even after use because drive backups may retain invitations. Hecue protects the local key with your operating system's key store and encrypts messages and deletions before writing to the folder. Each device uploads chats it imports or captures. Stopping folder sync on one device leaves the shared files and other devices alone. See [sync and privacy](../docs/sync.md) for details.
+Setup keys expire after 24 hours. Treat them like passwords even after use because drive backups may retain invitations. Hecue Recall protects the local key with your operating system's key store and encrypts messages and deletions before writing to the folder. Each device uploads chats it imports or captures. Stopping folder sync on one device leaves the shared files and other devices alone. See [sync and privacy](../docs/sync.md) for details.
 
 ### Keep syncing after you sign in
 
-Enable **Start Hecue at login** on each computer under **Sync** or **Paired computer**. This is off by default. When enabled, the app starts in the background after login. Closing the window keeps sync and any enabled capture running. Open the menu bar icon on Mac or the notification area icon on Windows to show the window or quit. Turn the setting off to restore quit on close. macOS may ask you to approve Hecue in System Settings → General → Login Items. If you move the extracted app on Windows, enable startup again from its new location.
+Enable **Start Hecue Recall at login** on each computer under **Sync** or **Paired computer**. This is off by default. When enabled, the app starts in the background after login. Closing the window keeps sync and any enabled capture running. Open the menu bar icon on Mac or the notification area icon on Windows to show the window or quit. Turn the setting off to restore quit on close. macOS may ask you to approve Hecue Recall in System Settings → General → Login Items. If you move the extracted app on Windows, enable startup again from its new location.
 
 The desktop app uses the same archive as the CLI at `~/.hecue/history.sqlite` (or under `HECUE_HOME` if set). Keep that directory private. It can contain conversation text and the identity used to reconnect to the paired device. Login startup is unavailable with a custom `HECUE_HOME`.
 
@@ -106,8 +108,8 @@ You can instead set `HECUE_NOTARY_KEY` to an absolute path outside the repositor
 ```sh
 version=$(node -p "require('./package.json').version")
 gh release create "v$version" --draft --target "$(git rev-parse HEAD)" \
-  --title "Hecue v$version" --notes-file docs/release.md \
-  "desktop/dist/Hecue-$version-mac-arm64.zip" "desktop/dist/Hecue-$version-mac-x64.zip"
+  --title "Hecue Recall v$version" --notes-file desktop/release.md \
+  "desktop/dist/Hecue-Recall-$version-mac-arm64.zip" "desktop/dist/Hecue-Recall-$version-mac-x64.zip"
 ```
 
 5. Push the matching release tag only when ready to publish. CI verifies the signature against the expected Developer ID team, bundle ID, version, architecture, stapled ticket and Gatekeeper. It also compares each packaged `app.asar` with a fresh build of the tag. It checks all six draft asset digests before publishing. A failed draft with extra assets needs review before retrying.

@@ -29,11 +29,11 @@ copyFileSync(root('web/icon.svg'), site('icon.svg'));
 // Shared search links all get the same public preview, independent of the query.
 const viewer = readFileSync(root('dist/index.html'), 'utf8').replace('</head>', `
   <meta name="referrer" content="no-referrer">
-  <link rel="canonical" href="https://minhechen.github.io/hecue/demo/">
-  <meta property="og:title" content="Try Hecue — Search across Codex, Claude Code and Cursor">
+  <link rel="canonical" href="https://minhechen.github.io/hecue-recall/demo/">
+  <meta property="og:title" content="Try Hecue Recall — Search across Codex, Claude Code and Cursor">
   <meta property="og:type" content="website">
   <meta property="og:description" content="Look up a decision in nine sample chats and copy the original conversation. No install or sign-in.">
-  <meta property="og:image" content="https://minhechen.github.io/hecue/hecue.png">
+  <meta property="og:image" content="https://minhechen.github.io/hecue-recall/hecue.png">
   <meta name="twitter:card" content="summary_large_image">
 </head>`);
 writeFileSync(site('demo/index.html'), viewer);

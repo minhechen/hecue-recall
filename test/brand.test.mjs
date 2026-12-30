@@ -10,15 +10,15 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const manifest = JSON.parse(readFileSync(join(root, 'package.json')));
 const cli = join(root, 'src', 'cli.mjs');
 
-test('hecue ships its executable and demos with matching package metadata', () => {
+test('hecue-recall ships its executable and demos with matching package metadata', () => {
   const lock = JSON.parse(readFileSync(join(root, 'package-lock.json')));
   for (const entry of [manifest, lock, lock.packages['']]) {
-    assert.equal(entry.name, 'hecue');
+    assert.equal(entry.name, 'hecue-recall');
     assert.equal(entry.version, manifest.version);
   }
   for (const entry of [manifest, lock.packages['']]) {
-    assert.deepEqual(Object.keys(entry.bin), ['hecue']);
-    assert.equal(join(root, entry.bin.hecue), cli);
+    assert.deepEqual(Object.keys(entry.bin), ['hecue-recall']);
+    assert.equal(join(root, entry.bin['hecue-recall']), cli);
   }
   assert.match(readFileSync(cli, 'utf8'), /^#!\/usr\/bin\/env node\r?\n/);
   if (process.platform !== 'win32') accessSync(cli, constants.X_OK);
@@ -32,7 +32,7 @@ test('hecue ships its executable and demos with matching package metadata', () =
   assert.ok(statSync(join(root, 'src', 'demo.mjs')).isFile());
 });
 
-test('Hecue help, demo and isolated home selection work from the CLI', t => {
+test('Hecue Recall help, demo and isolated home selection work from the CLI', t => {
   const home = mkdtempSync(join(tmpdir(), 'hecue-brand-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const env = { HOME: home, USERPROFILE: home, TEMP: home, TMP: home, TMPDIR: home };
@@ -43,9 +43,9 @@ test('Hecue help, demo and isolated home selection work from the CLI', t => {
   // Fail before opening SQLite if the platform didn't honor the temporary home.
   assert.equal(run(['-p', 'require("node:os").homedir()']), home);
   const help = run([cli, '--help']);
-  assert.equal(help.split('\n')[0].trim(), 'Hecue ' + manifest.version);
-  assert.match(help, /\bhecue demo\b/);
-  assert.match(help, /\bhecue setup\b/);
+  assert.equal(help.split('\n')[0].trim(), 'Hecue Recall ' + manifest.version);
+  assert.match(help, /\bhecue-recall demo\b/);
+  assert.match(help, /\bhecue-recall setup\b/);
   for (const key of ['HECUE_HOME', 'HECUE_KEY', 'HECUE_TOKEN']) assert.ok(help.includes(key));
   assert.equal(run([cli, '--version']), manifest.version);
   assert.equal(JSON.parse(run([cli, 'status', '--demo'])).demo, true);

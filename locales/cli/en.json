@@ -21,17 +21,17 @@
   "restore": "Read a startup event on stdin",
   "origin": "Limit either restore command to received or local messages",
   "device": "Filter messages by exact device label",
-  "session": "Pin a Hecue conversation, including history older than 7 days",
+  "session": "Pin a Hecue Recall conversation, including history older than 7 days",
   "keygen": "Print a fresh random key once",
   "sync": "Pull and push encrypted messages",
   "relay": "Run a private relay on loopback",
   "sources": "SOURCE is codex, claude or cursor. Use --home DIR or HECUE_HOME for a separate store.",
   "grouping": "Import and hook follow local project grouping by default. Use --project to override it.",
   "searchInfo": "Search uses --match message by default. Page results with --limit N and --offset N (zero-based).",
-  "example": "Try a sample search with hecue search \"trip GPX\" --match thread --demo",
+  "example": "Try a sample search with hecue-recall search \"trip GPX\" --match thread --demo",
   "watch": "A watch polls every 10 seconds. Change with --interval SECONDS. Ctrl+C stops it.",
   "sharing": "Sync uses HECUE_KEY. HTTP sync and relay require a separate HECUE_TOKEN.",
-  "readMore": "See https://github.com/minhechen/hecue for configuration and data handling",
+  "readMore": "See https://github.com/minhechen/hecue-recall for configuration and data handling",
   "language": "Set the language with --lang CODE or HECUE_LANG.",
   "privateLink": "Private setup link. Keep this terminal open. Press Ctrl+C to stop.",
   "deviceName": "Device: {name}",
@@ -62,5 +62,5 @@
   "unknownId": "Unknown conversation ID",
   "input": "Select an existing transcript file or directory",
   "syncHelp": "Sync takes a directory or URL and always includes the whole store. Use --home to isolate projects.",
-  "hookError": "Hecue could not process this event. Check the hook configuration."
+  "hookError": "Hecue Recall could not process this event. Check the hook configuration."
 }

@@ -20,7 +20,7 @@ test('demo-sync runs a two-way exchange and MCP search in disposable homes', t =
     cwd: root, env, encoding: 'utf8', timeout: 30000,
   });
 
-  assert.match(run('--help').stdout, /hecue demo-sync/);
+  assert.match(run('--help').stdout, /hecue-recall demo-sync/);
   const { status, stdout, stderr } = run('demo-sync');
   assert.equal(status, 0, stderr);
   assert.doesNotMatch(stdout + stderr, /ExperimentalWarning|invalid-example|unused-example/);

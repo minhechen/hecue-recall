@@ -1,8 +1,12 @@
+# Hecue v0.4.0 · Historical release notes
+
+These notes document the original Hecue release, before the rename to **Hecue Recall**. The downloads, tags and CLI commands below refer to that release. [Run Hecue Recall from source](../README.md#run-from-source) for the current build.
+
 ## Choose the exact conversation for your next chat
 
 You discussed a fix with Codex on your laptop. A newer chat on your desktop covers something else. Open the synced discussion in Hecue Desktop, choose **Use in next chat**, review the excerpt and select your Claude Code workspace. Confirm **Use once**, restart the client and approve the hook if prompted. Your next new chat in that folder gets the excerpt once. Your usual rule then resumes.
 
-[**Mac · Apple silicon**](https://github.com/minhechen/hecue/releases/download/v0.4.0/Hecue-0.4.0-mac-arm64.zip) · [**Mac · Intel**](https://github.com/minhechen/hecue/releases/download/v0.4.0/Hecue-0.4.0-mac-x64.zip) · [**Windows · x64**](https://github.com/minhechen/hecue/releases/download/v0.4.0/Hecue-0.4.0-win-x64.zip) · [Try the demo](https://minhechen.github.io/hecue/demo/?lang=en)
+[**Mac · Apple silicon**](https://github.com/minhechen/hecue/releases/download/v0.4.0/Hecue-0.4.0-mac-arm64.zip) · [**Mac · Intel**](https://github.com/minhechen/hecue/releases/download/v0.4.0/Hecue-0.4.0-mac-x64.zip) · [**Windows · x64**](https://github.com/minhechen/hecue/releases/download/v0.4.0/Hecue-0.4.0-win-x64.zip) · [Try the Hecue Recall demo](https://minhechen.github.io/hecue-recall/demo/?lang=en)
 
 ### See where a conversation came from
 

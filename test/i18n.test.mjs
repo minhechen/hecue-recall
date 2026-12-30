@@ -106,21 +106,24 @@ test('localized homepages link to every language and keep the original demonstra
   assert.equal(escape('<b>"&'), '&lt;b&gt;&quot;&amp;');
 });
 
-test('the site keeps released downloads and npx commands on their original tags', () => {
-  for (const [version,repo,file] of [
-    ['0.3.1','hecue','Hecue'], ['0.4.0','hecue','Hecue'],
-    ['0.4.1','hecue-recall','Hecue-Recall'], ['1.0.0','hecue-recall','Hecue-Recall'],
+test('Recall serves migrated and future releases with their original tags and filenames', () => {
+  const releases = 'https://github.com/minhechen/hecue-recall/releases/';
+  for (const [version,file] of [
+    ['0.3.0','Hecue'], ['0.3.1','Hecue'], ['0.3.3','Hecue'], ['0.4.0','Hecue'],
+    ['0.4.1','Hecue-Recall'], ['1.0.0','Hecue-Recall'],
   ]) {
-    const html = home('en',version,[]);
-    const releases = 'https://github.com/minhechen/'+repo+'/releases/';
-    for (const platform of ['mac-arm64','mac-x64','win-x64']) {
-      assert.ok(html.includes(releases+'download/v'+version+'/'+file+'-'+version+'-'+platform+'.zip'));
+    for (const lang of codes) {
+      const html = home(lang,version,[]);
+      assert.doesNotMatch(html,/minhechen\/hecue[/#]/);
+      for (const platform of ['mac-arm64','mac-x64','win-x64']) {
+        assert.ok(html.includes(releases+'download/v'+version+'/'+file+'-'+version+'-'+platform+'.zip'));
+      }
+      assert.ok(html.includes(releases+'tag/v'+version));
+      for (const command of ['setup','demo-sync']) {
+        assert.ok(html.includes('npx --yes github:minhechen/hecue-recall#v'+version+' '+command));
+      }
+      assert.ok(html.includes('https://github.com/minhechen/hecue-recall/blob/main/docs/restore.md'));
     }
-    assert.ok(html.includes(releases+'tag/v'+version));
-    for (const command of ['setup','demo-sync']) {
-      assert.ok(html.includes('npx --yes github:minhechen/'+repo+'#v'+version+' '+command));
-    }
-    assert.ok(html.includes('https://github.com/minhechen/hecue-recall/blob/main/docs/restore.md'));
   }
 });
 

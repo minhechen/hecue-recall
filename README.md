@@ -37,14 +37,14 @@ This opens the [browser setup page](#use-the-browser-and-cli). To install the `h
 
 The following files and commands are for the original [Hecue v0.4.0](docs/release.md).
 
-[**Mac · Apple silicon**](https://github.com/minhechen/hecue/releases/download/v0.4.0/Hecue-0.4.0-mac-arm64.zip) · [**Mac · Intel**](https://github.com/minhechen/hecue/releases/download/v0.4.0/Hecue-0.4.0-mac-x64.zip) · [**Windows · x64**](https://github.com/minhechen/hecue/releases/download/v0.4.0/Hecue-0.4.0-win-x64.zip)
+[**Mac · Apple silicon**](https://github.com/minhechen/hecue-recall/releases/download/v0.4.0/Hecue-0.4.0-mac-arm64.zip) · [**Mac · Intel**](https://github.com/minhechen/hecue-recall/releases/download/v0.4.0/Hecue-0.4.0-mac-x64.zip) · [**Windows · x64**](https://github.com/minhechen/hecue-recall/releases/download/v0.4.0/Hecue-0.4.0-win-x64.zip)
 
-Check the [signing status and checksums](https://github.com/minhechen/hecue/releases/tag/v0.4.0) before opening the app. Your OS may block unsigned builds.
+Check the [signing status and checksums](https://github.com/minhechen/hecue-recall/releases/tag/v0.4.0) before opening the app. Your OS may block unsigned builds.
 
 ```sh
-npx --yes github:minhechen/hecue#v0.4.0 setup
-npx --yes github:minhechen/hecue#v0.4.0 demo-sync
-npx --yes github:minhechen/hecue#v0.4.0 --lang ja --help
+npx --yes github:minhechen/hecue-recall#v0.4.0 setup
+npx --yes github:minhechen/hecue-recall#v0.4.0 demo-sync
+npx --yes github:minhechen/hecue-recall#v0.4.0 --lang ja --help
 ```
 
 </details>
@@ -149,7 +149,7 @@ npm run demo:sync
 <details>
 <summary>Run the viewer offline or inspect the source first</summary>
 
-[Download the legacy Hecue v0.4.0 HTML demo](https://github.com/minhechen/hecue/releases/download/v0.4.0/hecue-demo.html) or use Node.js 22.13+ and Git.
+[Download the legacy Hecue v0.4.0 HTML demo](https://github.com/minhechen/hecue-recall/releases/download/v0.4.0/hecue-demo.html) or use Node.js 22.13+ and Git.
 
 ```sh
 git clone https://github.com/minhechen/hecue-recall.git

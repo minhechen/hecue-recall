@@ -8,7 +8,7 @@ Download a ZIP from [GitHub Releases](https://github.com/minhechen/hecue-recall/
 | Mac with Intel | `-mac-x64.zip` | Unzip, move **Hecue.app** to Applications and open it. |
 | Windows x64 | `-win-x64.zip` | Choose **Extract All**, then run **Hecue.exe** inside the extracted folder. Keep the files together. |
 
-New release ZIPs start with `Hecue-Recall-`. The [original v0.4.0 release](https://github.com/minhechen/hecue/releases/tag/v0.4.0) used `Hecue-`. For upgrades, quit the older app and keep the installation path unchanged. The executable names, Windows folder `Hecue-win32-x64`, macOS bundle ID, login item and archive location remain compatible with existing installations. An existing restore hook uses the installed executable's path.
+New release ZIPs start with `Hecue-Recall-`. The [original v0.4.0 release](https://github.com/minhechen/hecue-recall/releases/tag/v0.4.0) used `Hecue-`. For upgrades, quit the older app and keep the installation path unchanged. The executable names, Windows folder `Hecue-win32-x64`, macOS bundle ID, login item and archive location remain compatible with existing installations. An existing restore hook uses the installed executable's path.
 
 Read the signing status on the release page. Gatekeeper or SmartScreen may warn or block launch, particularly for an ad hoc Mac build or an unsigned Windows executable. Compare the ZIP's SHA-256 digest with `SHA256SUMS` on the same release before opening it. If your organization requires publisher signatures, follow its software approval process.
 

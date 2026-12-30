@@ -37,14 +37,14 @@ npm run setup
 
 下列文件和命令适用于[旧版 Hecue v0.4.0](docs/release.md)。
 
-[**Mac · Apple 芯片**](https://github.com/minhechen/hecue/releases/download/v0.4.0/Hecue-0.4.0-mac-arm64.zip) · [**Mac · Intel 芯片**](https://github.com/minhechen/hecue/releases/download/v0.4.0/Hecue-0.4.0-mac-x64.zip) · [**Windows · x64**](https://github.com/minhechen/hecue/releases/download/v0.4.0/Hecue-0.4.0-win-x64.zip)
+[**Mac · Apple 芯片**](https://github.com/minhechen/hecue-recall/releases/download/v0.4.0/Hecue-0.4.0-mac-arm64.zip) · [**Mac · Intel 芯片**](https://github.com/minhechen/hecue-recall/releases/download/v0.4.0/Hecue-0.4.0-mac-x64.zip) · [**Windows · x64**](https://github.com/minhechen/hecue-recall/releases/download/v0.4.0/Hecue-0.4.0-win-x64.zip)
 
-打开应用前请先核对[签名状态与校验文件](https://github.com/minhechen/hecue/releases/tag/v0.4.0)。系统可能拦截未签名的应用。
+打开应用前请先核对[签名状态与校验文件](https://github.com/minhechen/hecue-recall/releases/tag/v0.4.0)。系统可能拦截未签名的应用。
 
 ```sh
-npx --yes github:minhechen/hecue#v0.4.0 setup
-npx --yes github:minhechen/hecue#v0.4.0 demo-sync
-npx --yes github:minhechen/hecue#v0.4.0 --lang zh-CN --help
+npx --yes github:minhechen/hecue-recall#v0.4.0 setup
+npx --yes github:minhechen/hecue-recall#v0.4.0 demo-sync
+npx --yes github:minhechen/hecue-recall#v0.4.0 --lang zh-CN --help
 ```
 
 </details>
@@ -162,7 +162,7 @@ npm run demo:sync
 <details>
 <summary>离线体验或从源码运行</summary>
 
-可以[下载旧版 Hecue v0.4.0 单文件离线演示](https://github.com/minhechen/hecue/releases/download/v0.4.0/hecue-demo.html)，也可以用 Node.js 22.13+ 和 Git 运行源码。
+可以[下载旧版 Hecue v0.4.0 单文件离线演示](https://github.com/minhechen/hecue-recall/releases/download/v0.4.0/hecue-demo.html)，也可以用 Node.js 22.13+ 和 Git 运行源码。
 
 ```sh
 git clone https://github.com/minhechen/hecue-recall.git

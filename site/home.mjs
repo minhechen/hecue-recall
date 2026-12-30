@@ -25,8 +25,7 @@ export const escape = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;'
 export function home(lang, version, replay) {
   // Releases up to 0.4.0 are tagged and packaged under the original name.
   const legacy = /^0\.(?:[0-3]\.\d+|4\.0)$/.test(version);
-  const releaseProject = legacy ? 'minhechen/hecue' : project;
-  const releases = 'https://github.com/' + releaseProject + '/releases';
+  const releases = repo + '/releases';
   const archive = legacy ? 'Hecue' : 'Hecue-Recall';
   const local = translator('site',lang);
   const t = key => escape(local(key));
@@ -44,7 +43,7 @@ export function home(lang, version, replay) {
   const description = t('description');
   const brand = `<a class="brand" href="${root}${route(lang)}"><img width="36" height="36" src="${root}icon.svg" alt="">Hecue Recall</a>`;
   function command(which) {
-    return `<div class="command"><code>npx --yes github:${releaseProject}#v${version} ${which}</code>
+    return `<div class="command"><code>npx --yes github:${project}#v${version} ${which}</code>
       <button type="button" data-copy aria-label="${t('copyCommand')} ${which}">${icon('copy')}<span>${t('copy')}</span></button></div>`;
   }
   const search = (source,project,term,label,thread = false) => `<a class="example" href="${demo}&amp;source=${source}&amp;project=${project}&amp;q=${encodeURIComponent(term)}${thread ? '&amp;match=thread' : ''}">
